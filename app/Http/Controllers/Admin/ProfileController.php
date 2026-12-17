@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\ImageUploader;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -28,6 +29,8 @@ class ProfileController extends Controller
             'email' => ['required', 'email', 'max:150', Rule::unique('admins', 'email')->ignore($admin->id)],
             'current_password' => ['nullable', 'required_with:password', 'string'],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'remove_avatar' => ['nullable', 'boolean'],
         ], [
             'current_password.required_with' => 'Masukkan password saat ini untuk mengganti password.',
             'password.min' => 'Password baru minimal 8 karakter.',
@@ -47,6 +50,14 @@ class ProfileController extends Controller
 
         if ($passwordChanged) {
             $admin->password = $data['password'];
+        }
+
+        if ($request->hasFile('avatar')) {
+            ImageUploader::delete($admin->avatar);
+            $admin->avatar = ImageUploader::store($request->file('avatar'), 'admins');
+        } elseif ($request->boolean('remove_avatar')) {
+            ImageUploader::delete($admin->avatar);
+            $admin->avatar = null;
         }
 
         $admin->save();

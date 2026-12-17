@@ -20,7 +20,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=6">
+    <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=7">
     <script>
         (function () {
             try {
@@ -126,7 +126,13 @@
                     </button>
 
                     <div class="topbar-user" title="{{ $adminUser?->email }}">
-                        <span class="user-avatar" aria-hidden="true">{{ initials($adminUser?->name ?? 'Admin') }}</span>
+                        <span class="user-avatar" aria-hidden="true">
+                            @if($adminUser?->avatar)
+                                <img src="{{ media_url($adminUser->avatar) }}" alt="">
+                            @else
+                                {{ initials($adminUser?->name ?? 'Admin') }}
+                            @endif
+                        </span>
                         <span class="user-meta">
                             <strong>{{ $adminUser?->name ?? 'Admin' }}</strong>
                             <small>{{ $adminUser?->email }}</small>

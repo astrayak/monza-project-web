@@ -25,6 +25,11 @@ Buka Vercel → project → **Settings → Environment Variables**. Isi untuk en
 | `DB_SSLMODE` | `require` |
 | `ADMIN_PATH` | alamat panel admin, misalnya `panel-rahasia-anda` (jangan pakai `_superadmin`) |
 | `ADMIN_IDLE_MINUTES` | `30` |
+| `SUPABASE_URL` | `https://nkugqitvsdwelwegzlsw.supabase.co` |
+| `SUPABASE_SERVICE_ROLE_KEY` | kunci `service_role` dari Supabase (rahasia, jangan dibagikan) |
+| `SUPABASE_STORAGE_BUCKET` | `monza-media` (atau nama bucket yang kamu buat) |
+
+`SUPABASE_SERVICE_ROLE_KEY` boleh kosong saat lokal; selama kosong, unggahan disimpan di `public/uploads`. Setelah diisi, semua unggahan baru masuk ke Supabase Storage. Cara membuat bucket ada di bagian "Penyimpanan foto (Supabase Storage)" di bawah.
 
 Hal lain sudah diatur di `vercel.json`: `APP_ENV=production`, `APP_DEBUG=false`, sesi & cache lewat database, view & cache Laravel ditulis ke `/tmp`, log ke Vercel. Di lokal tetap pakai `file`.
 
@@ -62,9 +67,29 @@ Saat ditanya, pilih pengaturan default. Untuk mengisi env lewat CLI: `vercel env
 3. Jika `APP_URL` belum diisi saat deploy pertama, isi sekarang lalu lakukan **Redeploy** agar tautan/gambar memakai domain benar.
 4. Ganti password admin dan `ADMIN_PATH` sebelum situs dibagikan.
 
+## Penyimpanan foto (Supabase Storage)
+
+Semua unggahan baru dari panel admin (foto layanan, contoh layanan, proyek, testimoni, logo, foto profil admin) disimpan di Supabase Storage lalu tampil lewat URL publiknya. Jadi unggahan tetap tersimpan dan tampil di Vercel. Foto lama di `public/uploads` tetap bisa dibaca.
+
+### Membuat bucket
+
+1. Buka <https://supabase.com/dashboard> → pilih project → **Storage** → **New bucket**.
+2. Nama bucket: `monza-media`. Aktifkan **Public bucket** (agar foto bisa tampil di situs). Klik **Create bucket**.
+3. (Opsional) Atur batas ukuran file 4 MB di **Storage → Settings**.
+4. Ambil kunci layanan: buka **Project Settings → API Keys** → salin kunci `service_role` (bukan `anon`).
+5. Isi di `.env` lokal (dan di Vercel → Settings → Environment Variables):
+   ```
+   SUPABASE_URL=https://nkugqitvsdwelwegzlsw.supabase.co
+   SUPABASE_SERVICE_ROLE_KEY=isi-service-role-key
+   SUPABASE_STORAGE_BUCKET=monza-media
+   ```
+6. Di Vercel, **Redeploy** setelah menambah env.
+
+Catatan keamanan: kunci `service_role` hanya disimpan di server (env), tidak pernah dikirim ke browser. Jangan pernah commit `.env`.
+
 ## Batasan penting di Vercel
 
-- **Unggah foto dari admin tidak bisa disimpan di Vercel.** Folder proyek di Vercel hanya bisa dibaca, jadi unggahan ke `public/uploads` akan gagal. Untuk situs yang sudah online, penyimpanan unggahan perlu dipindah ke **Supabase Storage** (bucket + integrasi). Sampai itu dibuat, konten teks tetap bisa diubah dari admin, tetapi menambah/mengganti foto lewat admin belum bisa. Foto yang sudah ada di folder `public/images` dan `public/uploads` sebelum deploy tetap ikut terunggah dan tampil.
+- Folder proyek di Vercel hanya bisa dibaca. Karena itu unggahan **wajib** memakai Supabase Storage (lihat bagian di atas); jangan biarkan `SUPABASE_SERVICE_ROLE_KEY` kosong di Vercel.
 - Sesi admin disimpan di tabel `sessions` Supabase (sudah ada dari migrasi), cache di tabel `cache`, jadi aman untuk banyak instance Vercel.
 - Tidak ada worker antrean/jadwal di Vercel. Situs ini tidak memakainya.
 - Supabase Free membekukan project setelah 7 hari tanpa aktivitas. Buka dashboard Supabase secara berkala.

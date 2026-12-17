@@ -28,7 +28,13 @@
                         <tr>
                             <td>
                                 <div class="cell-main">
-                                    <span class="cell-avatar">{{ initials($adminItem->name) }}</span>
+                                    <span class="cell-avatar">
+                                        @if($adminItem->avatar)
+                                            <img src="{{ media_url($adminItem->avatar) }}" alt="">
+                                        @else
+                                            {{ initials($adminItem->name) }}
+                                        @endif
+                                    </span>
                                     <span class="cell-text">
                                         <strong>{{ $adminItem->name }}</strong>
                                         <small>Superadmin sejak {{ $adminItem->created_at?->locale(app()->getLocale())->translatedFormat('d M Y') }}</small>

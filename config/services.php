@@ -28,6 +28,16 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    /*
+    | Supabase Storage untuk unggahan foto panel admin.
+    | SUPABASE_SERVICE_ROLE_KEY hanya dipakai di server, jangan tampilkan ke publik.
+    */
+    'supabase' => [
+        'url' => rtrim((string) env('SUPABASE_URL', ''), '/'),
+        'key' => (string) env('SUPABASE_SERVICE_ROLE_KEY', ''),
+        'bucket' => (string) env('SUPABASE_STORAGE_BUCKET', 'monza-media'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

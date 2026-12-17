@@ -8,7 +8,7 @@
         <p>Perbarui nama, email, dan password akun admin. Gunakan password yang kuat dan jangan bagikan akses panel kepada orang yang tidak berwenang.</p>
     </div>
 
-    <form method="POST" action="{{ route('admin.profile.update') }}" class="form-layout" novalidate>
+    <form method="POST" action="{{ route('admin.profile.update') }}" class="form-layout" enctype="multipart/form-data" novalidate>
         @csrf
         @method('PUT')
 
@@ -32,6 +32,26 @@
                             <input type="email" id="email" name="email" value="{{ old('email', $admin->email) }}" required maxlength="150" autocomplete="username" class="@error('email') is-invalid @enderror">
                             @error('email')<p class="afield-error">{{ $message }}</p>@enderror
                         </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="acard">
+                <div class="acard-head">
+                    <div>
+                        <h2>Foto profil</h2>
+                        <p>Foto tampil di pojok kanan atas panel dan di daftar Data Admin. Kosongkan jika tidak ingin mengganti.</p>
+                    </div>
+                </div>
+                <div class="acard-body">
+                    <div class="afield">
+                        @include('admin.partials.image-field', [
+                            'name' => 'avatar',
+                            'label' => 'Foto profil',
+                            'value' => $admin->avatar ?? '',
+                            'hint' => 'JPG, PNG, atau WebP. Maksimal 4 MB. Disarankan foto persegi.',
+                            'removeName' => 'remove_avatar',
+                        ])
                     </div>
                 </div>
             </section>
@@ -81,7 +101,7 @@
                         </div>
                     </div>
                     <div class="acard-body">
-                        <button type="submit" class="abtn abtn-primary abtn-block abtn-lg">{!! icon_svg('check') !!} Simpan Profil</button>
+                        <button type="submit" class="abtn abtn-primary abtn-block abtn-lg">{!! icon_svg('check') !!} Simpan Perubahan</button>
                     </div>
                 </section>
 

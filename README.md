@@ -115,7 +115,7 @@ Untuk produksi: set `APP_DEBUG=false`, gunakan HTTPS, ganti password admin, dan 
 4. Ganti `DB_PORT=6543` untuk aplikasi. `config/database.php` sudah mematikan prepared statements agar cocok dengan transaction pooler.
 5. Pastikan ekstensi PHP `pdo_pgsql` aktif (`php -m`).
 
-Catatan: password database dengan karakter khusus harus ditulis sesuai aslinya (Laravel tidak perlu encode bila memakai variabel terpisah). Supabase Free pause setelah 7 hari tanpa aktivitas dan tidak punya backup otomatis. Di Vercel (serverless), file unggahan di `public/uploads` tidak permanen — pindahkan ke Supabase Storage bila sudah online.
+Catatan: password database dengan karakter khusus harus ditulis sesuai aslinya (Laravel tidak perlu encode bila memakai variabel terpisah). Supabase Free pause setelah 7 hari tanpa aktivitas dan tidak punya backup otomatis. Unggahan foto panel admin disimpan di Supabase Storage (bucket `monza-media`) bila `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` diisi; bila kosong, unggahan disimpan di `public/uploads`.
 
 ## Deploy ke Vercel
 
