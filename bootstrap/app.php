@@ -15,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Vercel meneruskan request lewat proxy; percayai header X-Forwarded-*
+        // supaya Laravel tahu request aslinya https (cookie sesi & redirect benar).
+        $middleware->trustProxies(at: '*');
         $middleware->redirectGuestsTo(fn (Request $request) => route('admin.login'));
         $middleware->redirectUsersTo(fn (Request $request) => route('admin.dashboard'));
         $middleware->web(append: [SetLocale::class, TrackAdminActivity::class]);
