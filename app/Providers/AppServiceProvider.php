@@ -38,6 +38,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Di production (Vercel) selalu pakai https, walau APP_URL masih http.
+        // Tanpa ini, CSS/JS dimuat lewat http dan diblokir CSP browser.
+        if ($this->app->environment('production')) {
+            $url = (string) config('app.url');
+            if ($url !== '' && str_starts_with($url, 'http://')) {
+                config(['app.url' => 'https://'.substr($url, 7)]);
+            }
+            \Illuminate\Support\Facades\URL::forceScheme('https');
+        }
+
         // Semua konten situs di-cache. Saat admin mengubah konten lewat Eloquent,
         // cache langsung dibersihkan supaya perubahan tampil seketika.
         foreach ([
