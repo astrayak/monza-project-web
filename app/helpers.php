@@ -55,7 +55,8 @@ if (! function_exists('setting_t')) {
 
 if (! function_exists('media_url')) {
     /**
-     * URL publik untuk gambar yang tersimpan di public/ (contoh: images/... atau uploads/...).
+     * URL tampil untuk gambar. File di bucket privat Supabase (private/...)
+     * memakai URL bertanda tangan yang berlaku sementara (7 hari).
      */
     function media_url(?string $path): string
     {
@@ -65,8 +66,21 @@ if (! function_exists('media_url')) {
             return '';
         }
 
-        if (Str::startsWith($path, ['http://', 'https://', '//', '/'])) {
+        if (Str::startsWith($path, ['http://', 'https://'])) {
+            // URL publik Supabase versi lama diarahkan ke bucket privat lewat URL bertanda tangan.
+            if (preg_match('#^https?://[^/]+/storage/v1/object/public/.+#', $path)) {
+                return \App\Support\ImageUploader::signedUrl($path);
+            }
+
             return $path;
+        }
+
+        if (Str::startsWith($path, ['//', '/'])) {
+            return $path;
+        }
+
+        if (Str::startsWith($path, \App\Support\ImageUploader::PRIVATE_PREFIX)) {
+            return \App\Support\ImageUploader::signedUrl($path);
         }
 
         return asset($path);

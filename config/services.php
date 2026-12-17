@@ -29,8 +29,9 @@ return [
     ],
 
     /*
-    | Supabase Storage untuk unggahan foto panel admin.
+    | Supabase Storage untuk unggahan foto panel admin (bucket privat).
     | SUPABASE_SERVICE_ROLE_KEY hanya dipakai di server, jangan tampilkan ke publik.
+    | Isi dengan Secret key Supabase (sb_secret_...) atau service_role key versi lama.
     */
     'supabase' => [
         'url' => rtrim((string) env('SUPABASE_URL', ''), '/'),
