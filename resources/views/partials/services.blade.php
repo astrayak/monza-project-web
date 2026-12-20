@@ -17,6 +17,13 @@
                         $serviceDescription = $service->tr('description');
                         $serviceFeatures = $service->tr('features') ?? [];
                         $servicePrice = $service->tr('price_label');
+                        $priceOriginal = trim((string) $service->price_original);
+                        $priceDiscount = trim((string) $service->price_discount);
+                        $discountLabel = trim((string) $service->tr('discount_label'));
+                        $promoText = trim((string) $service->tr('promo_text'));
+                        $hasDiscount = $priceDiscount !== '';
+                        $mainPrice = $hasDiscount ? $priceDiscount : ($servicePrice !== '' ? $servicePrice : $priceOriginal);
+                        $strikePrice = ($hasDiscount && $priceOriginal !== '' && $priceOriginal !== $priceDiscount) ? $priceOriginal : '';
                         $demoMedia = collect();
                         if ((string) $service->image !== '') {
                             $demoMedia->push(['type' => 'image', 'src' => media_url($service->image), 'caption' => '']);
@@ -51,8 +58,22 @@
 
                         <h3>{{ $serviceTitle }}</h3>
 
-                        @if($servicePrice)
-                            <span class="service-price">{{ $servicePrice }}</span>
+                        @if($promoText !== '')
+                            <div class="service-promo">{!! icon_svg('bolt') !!}<span>{{ $promoText }}</span></div>
+                        @endif
+
+                        @if($mainPrice !== '' || $discountLabel !== '')
+                            <div class="service-price-block">
+                                @if($mainPrice !== '')
+                                    <span class="service-price {{ $hasDiscount ? 'service-price--sale' : '' }}">{{ $mainPrice }}</span>
+                                @endif
+                                @if($strikePrice !== '')
+                                    <s class="service-price-old">{{ $strikePrice }}</s>
+                                @endif
+                                @if($discountLabel !== '')
+                                    <span class="service-discount">{{ $discountLabel }}</span>
+                                @endif
+                            </div>
                         @endif
 
                         @if($serviceExcerpt)

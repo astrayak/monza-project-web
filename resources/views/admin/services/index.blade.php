@@ -46,8 +46,17 @@
                                     </div>
                                 </td>
                                 <td>
-                                    @if($service->price_label)
-                                        <span class="pill pill-neutral">{{ $service->price_label }}</span>
+                                    @if($service->price_discount)
+                                        <span class="cell-text">
+                                            <strong>{{ $service->price_discount }}</strong>
+                                            <small>
+                                                @if($service->price_original)<s>{{ $service->price_original }}</s>@endif
+                                                {{ $service->discount_label ? '· '.$service->discount_label : '' }}
+                                                {{ $service->promo_text ? '· '.$service->promo_text : '' }}
+                                            </small>
+                                        </span>
+                                    @elseif($service->price_label || $service->price_original)
+                                        <span class="pill pill-neutral">{{ $service->price_label ?: $service->price_original }}</span>
                                     @else
                                         <span class="muted">—</span>
                                     @endif

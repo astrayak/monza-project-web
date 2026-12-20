@@ -54,6 +54,35 @@
                         </div>
                     </div>
 
+                    <div class="afield-row">
+                        <div class="afield">
+                            <label for="price_original">Harga asli <span class="opt">opsional</span></label>
+                            <input type="text" id="price_original" name="price_original" value="{{ old('price_original', $service->price_original) }}" maxlength="80" placeholder="Contoh: Rp2.500.000" class="@error('price_original') is-invalid @enderror">
+                            <p class="ahint">Dicoret jika harga diskon diisi.</p>
+                            @error('price_original')<p class="afield-error">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="afield">
+                            <label for="price_discount">Harga diskon <span class="opt">opsional</span></label>
+                            <input type="text" id="price_discount" name="price_discount" value="{{ old('price_discount', $service->price_discount) }}" maxlength="80" placeholder="Contoh: Rp1.750.000" class="@error('price_discount') is-invalid @enderror">
+                            <p class="ahint">Tampil sebagai harga utama jika diisi.</p>
+                            @error('price_discount')<p class="afield-error">{{ $message }}</p>@enderror
+                        </div>
+                    </div>
+
+                    <div class="afield-row">
+                        <div class="afield">
+                            <label for="discount_label">Label diskon <span class="opt">opsional</span></label>
+                            <input type="text" id="discount_label" name="discount_label" value="{{ old('discount_label', $service->discount_label) }}" maxlength="60" placeholder="Contoh: Hemat 30%" class="@error('discount_label') is-invalid @enderror">
+                            @error('discount_label')<p class="afield-error">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="afield">
+                            <label for="promo_text">Promosi <span class="opt">opsional</span></label>
+                            <input type="text" id="promo_text" name="promo_text" value="{{ old('promo_text', $service->promo_text) }}" maxlength="160" placeholder="Contoh: Promo akhir tahun, berlaku s/d 31 Des" class="@error('promo_text') is-invalid @enderror">
+                            <p class="ahint">Tampil sebagai pita promo di kartu layanan.</p>
+                            @error('promo_text')<p class="afield-error">{{ $message }}</p>@enderror
+                        </div>
+                    </div>
+
                     <div class="afield">
                         <label for="excerpt">Ringkasan singkat <span class="opt">opsional</span></label>
                         <textarea id="excerpt" name="excerpt" rows="2" maxlength="500" placeholder="Satu kalimat yang menjelaskan nilai layanan ini." class="@error('excerpt') is-invalid @enderror">{{ old('excerpt', $service->excerpt) }}</textarea>
@@ -85,6 +114,18 @@
                             <label for="price_label_en">Price / package label (English) <span class="opt">optional</span></label>
                             <input type="text" id="price_label_en" name="price_label_en" value="{{ old('price_label_en', $service->price_label_en) }}" maxlength="80" class="@error('price_label_en') is-invalid @enderror">
                             @error('price_label_en')<p class="afield-error">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="afield-row">
+                            <div class="afield">
+                                <label for="discount_label_en">Discount label (English) <span class="opt">optional</span></label>
+                                <input type="text" id="discount_label_en" name="discount_label_en" value="{{ old('discount_label_en', $service->discount_label_en) }}" maxlength="60" class="@error('discount_label_en') is-invalid @enderror">
+                                @error('discount_label_en')<p class="afield-error">{{ $message }}</p>@enderror
+                            </div>
+                            <div class="afield">
+                                <label for="promo_text_en">Promotion (English) <span class="opt">optional</span></label>
+                                <input type="text" id="promo_text_en" name="promo_text_en" value="{{ old('promo_text_en', $service->promo_text_en) }}" maxlength="160" class="@error('promo_text_en') is-invalid @enderror">
+                                @error('promo_text_en')<p class="afield-error">{{ $message }}</p>@enderror
+                            </div>
                         </div>
                         <div class="afield">
                             <label for="excerpt_en">Short summary (English) <span class="opt">optional</span></label>
