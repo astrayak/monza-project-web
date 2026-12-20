@@ -27,7 +27,8 @@ class MediaUploadController extends Controller
         $extension = strtolower(pathinfo($data['filename'], PATHINFO_EXTENSION));
 
         $allowed = $kind === 'video' ? ['mp4', 'webm'] : ['mp3', 'm4a', 'wav'];
-        $maxBytes = $kind === 'video' ? 200 * 1024 * 1024 : 30 * 1024 * 1024;
+        // Batas aman di bawah limit 50 MB Supabase Storage.
+        $maxBytes = $kind === 'video' ? 48 * 1024 * 1024 : 30 * 1024 * 1024;
 
         if (! in_array($extension, $allowed, true)) {
             return response()->json([
@@ -40,7 +41,7 @@ class MediaUploadController extends Controller
         if ((int) $data['size'] > $maxBytes) {
             return response()->json([
                 'message' => $kind === 'video'
-                    ? 'Ukuran video melebihi batas 200 MB.'
+                    ? 'Ukuran video melebihi batas 48 MB.'
                     : 'Ukuran audio melebihi batas 30 MB.',
             ], 422);
         }

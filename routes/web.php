@@ -30,7 +30,14 @@ Route::get('locale/{locale}', function (Illuminate\Http\Request $request, string
         cookie()->queue(cookie()->forever('locale', $locale));
     }
 
-    return redirect()->back(fallback: route('home'));
+    // Hanya boleh kembali ke halaman di domain sendiri.
+    $previous = url()->previous(route('home'));
+    $host = parse_url($previous, PHP_URL_HOST);
+    if (! is_string($host) || strcasecmp($host, $request->getHost()) !== 0) {
+        $previous = route('home');
+    }
+
+    return redirect()->to($previous);
 })->name('locale.switch');
 
 /*
@@ -67,7 +74,7 @@ Route::get('locale/{locale}', function (Illuminate\Http\Request $request, string
 
                 Route::resource('footer-links', FooterLinkController::class)->except('show')->parameters(['footer-links' => 'footerLink']);
                 Route::resource('marquee-items', MarqueeItemController::class)->except('show')->parameters(['marquee-items' => 'marqueeItem']);
-                Route::post('media/sign-upload', [MediaUploadController::class, 'sign'])->name('media.sign');
+                Route::post('media/sign-upload', [MediaUploadController::class, 'sign'])->middleware('throttle:40,1')->name('media.sign');
                 Route::post('translate', [TranslationController::class, 'translate'])->middleware('throttle:120,1')->name('translate');
                 Route::resource('admin-users', AdminUserController::class)->except('show')->parameters(['admin-users' => 'adminUser']);
 

@@ -211,9 +211,13 @@
                         </div>
 
                         <div class="media-upload-card">
-                            <label for="new_video_files">Video MP4 / WebM <span class="opt">maks 200 MB</span></label>
+                            <label for="new_video_files">Video MP4 / WebM <span class="opt">maks 48 MB</span></label>
                             <input type="file" id="new_video_files" name="new_video_files[]" accept="video/mp4,video/webm,.mp4,.webm" multiple data-direct-upload data-kind="video" data-target="new_video_paths" data-sign-url="{{ route('admin.media.sign') }}">
+                            @foreach((array) old('new_video_paths', []) as $oldVideoPath)
+                                <input type="hidden" name="new_video_paths[]" value="{{ $oldVideoPath }}">
+                            @endforeach
                             <div class="ahint" data-direct-upload-list></div>
+                            <p class="ahint">Video dipotong di editor bila lebih dari 48 MB. Setelah selesai, klik Simpan.</p>
                             <input type="text" id="new_video_upload_caption" name="new_video_upload_caption" value="{{ old('new_video_upload_caption') }}" maxlength="160" placeholder="Keterangan video baru (opsional)">
                             <input type="text" id="new_video_upload_caption_en" name="new_video_upload_caption_en" value="{{ old('new_video_upload_caption_en') }}" maxlength="160" placeholder="Caption (English, otomatis)">
                             @error('new_video_files.*')<p class="afield-error">{{ $message }}</p>@enderror
@@ -222,6 +226,9 @@
                         <div class="media-upload-card">
                             <label for="new_audio_files">Audio MP3 / M4A / WAV <span class="opt">maks 30 MB</span></label>
                             <input type="file" id="new_audio_files" name="new_audio_files[]" accept="audio/mpeg,audio/mp4,audio/wav,.mp3,.m4a,.wav" multiple data-direct-upload data-kind="audio" data-target="new_audio_paths" data-sign-url="{{ route('admin.media.sign') }}">
+                            @foreach((array) old('new_audio_paths', []) as $oldAudioPath)
+                                <input type="hidden" name="new_audio_paths[]" value="{{ $oldAudioPath }}">
+                            @endforeach
                             <div class="ahint" data-direct-upload-list></div>
                             <input type="text" id="new_audio_upload_caption" name="new_audio_upload_caption" value="{{ old('new_audio_upload_caption') }}" maxlength="160" placeholder="Keterangan audio baru (opsional)">
                             <input type="text" id="new_audio_upload_caption_en" name="new_audio_upload_caption_en" value="{{ old('new_audio_upload_caption_en') }}" maxlength="160" placeholder="Caption (English, otomatis)">

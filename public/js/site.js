@@ -959,7 +959,7 @@
             const skipBtn = $("[data-preloader-skip]", preloader);
             const soundLabel = $(".preloader-sound-label", preloader);
             const soundWord = soundBtn ? soundBtn.dataset.sound || "Suara" : "Suara";
-            const duration = 2600;
+            const duration = 1800;
             const startedAt = performance.now();
             document.body.classList.add("is-loading");
 

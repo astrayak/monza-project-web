@@ -19,7 +19,8 @@ class CountVisit
 
     public function terminate(Request $request, Response $response): void
     {
-        if (! $request->isMethod('GET')) {
+        // Hanya catat kunjungan beranda, bukan robots.txt/sitemap/locale.
+        if (! $request->isMethod('GET') || ! $request->routeIs('home')) {
             return;
         }
 

@@ -135,7 +135,7 @@ class ServiceController extends Controller
             'new_video_paths' => ['nullable', 'array', 'max:6'],
             'new_video_paths.*' => ['nullable', 'string', 'max:500', 'regex:#^private/services/[A-Za-z0-9._-]+\\.(mp4|webm)$#'],
             'new_video_files' => ['nullable', 'array', 'max:4'],
-            'new_video_files.*' => ['nullable', 'file', 'mimetypes:video/mp4,video/webm', 'max:204800'],
+            'new_video_files.*' => ['nullable', 'file', 'mimetypes:video/mp4,video/webm', 'max:49152'],
             'new_video_upload_caption' => ['nullable', 'string', 'max:160'],
             'new_video_upload_caption_en' => ['nullable', 'string', 'max:160'],
             'new_audio_paths' => ['nullable', 'array', 'max:6'],
@@ -152,7 +152,7 @@ class ServiceController extends Controller
         ], [
             'new_video_url.*.regex' => 'Tautan video harus diawali http:// atau https://.',
             'new_video_files.*.mimetypes' => 'File video harus MP4 atau WebM.',
-            'new_video_files.*.max' => 'Ukuran video maksimal 200 MB.',
+            'new_video_files.*.max' => 'Ukuran video maksimal 48 MB.',
             'new_audio_files.*.mimetypes' => 'File audio harus MP3, M4A, atau WAV.',
             'new_audio_files.*.max' => 'Ukuran audio maksimal 30 MB.',
         ], [

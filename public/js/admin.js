@@ -177,6 +177,9 @@
 
     const ASPECTS = { "16:9": 16 / 9, "9:16": 9 / 16, "4:3": 4 / 3, "3:4": 3 / 4, "1:1": 1, "3:2": 3 / 2, "2:3": 2 / 3 };
     const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
+    // Di bawah limit 50 MB Supabase Storage agar unggahan tidak ditolak.
+    const MAX_VIDEO_UPLOAD_BYTES = 48 * 1024 * 1024;
+    const MAX_AUDIO_UPLOAD_BYTES = 30 * 1024 * 1024;
 
     const cropImage = (file, initialAspect = "asli") => new Promise((resolve) => {
         const objectUrl = URL.createObjectURL(file);
@@ -408,7 +411,7 @@
 
         const status = document.createElement("p");
         status.className = "mmed-hint";
-        status.textContent = "Pilih bagian video yang dipakai. Potongan diproses di browser, lalu langsung diunggah.";
+        status.textContent = "Pilih bagian video yang dipakai. Potongan diproses di browser (maks 48 MB), lalu langsung diunggah.";
         body.appendChild(status);
 
         const startInput = $("[data-trim-start]", rows);
@@ -483,7 +486,14 @@
                     : null;
                 if (!picked) throw new Error("Browser ini belum mendukung format potongan video.");
                 const [mime, ext] = picked;
-                const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4000000 });
+                // Pilih bitrate agar hasil potongan muat di bawah 48 MB.
+                const durationSec = Math.max(1, end - start);
+                const totalBps = Math.floor((42 * 1024 * 1024 * 8) / durationSec);
+                const audioBps = hasAudio ? 128000 : 0;
+                const videoBps = Math.max(400000, Math.min(6000000, totalBps - audioBps));
+                const recOptions = { mimeType: mime, videoBitsPerSecond: videoBps };
+                if (hasAudio) recOptions.audioBitsPerSecond = 128000;
+                const recorder = new MediaRecorder(stream, recOptions);
                 const chunks = [];
                 recorder.addEventListener("dataavailable", (event) => {
                     if (event.data && event.data.size) chunks.push(event.data);
@@ -507,6 +517,9 @@
                 stream.getTracks().forEach((track) => track.stop());
                 const blob = new Blob(chunks, { type: mime.split(";")[0] });
                 if (!blob.size) throw new Error("Hasil potongan kosong.");
+                if (blob.size > MAX_VIDEO_UPLOAD_BYTES) {
+                    throw new Error("Hasil potongan masih melebihi 48 MB. Perpendek durasi lalu coba lagi.");
+                }
                 const base = file.name.replace(/\.[^.]+$/, "") || "video";
                 finish(new File([blob], base + "-potong." + ext, { type: mime.split(";")[0] }));
             } catch (err) {
@@ -517,7 +530,14 @@
         };
 
         foot.appendChild(MediaEditor.button("Batal", "abtn-ghost", () => finish(null)));
-        foot.appendChild(MediaEditor.button("Pakai video asli", "abtn-ghost", () => finish(file)));
+        if (file.size <= MAX_VIDEO_UPLOAD_BYTES) {
+            foot.appendChild(MediaEditor.button("Pakai video asli", "abtn-ghost", () => finish(file)));
+        } else {
+            const tooBig = MediaEditor.button("Video asli > 48 MB", "abtn-ghost", () => {});
+            tooBig.disabled = true;
+            foot.appendChild(tooBig);
+            status.textContent = "Video ini " + (file.size / (1024 * 1024)).toFixed(1) + " MB, lebih dari batas 48 MB. Potong dulu durasinya, lalu unggah.";
+        }
         foot.appendChild(MediaEditor.button("Potong & unggah", "abtn-primary", trimNow));
     });
 
@@ -667,11 +687,53 @@
         const signUrl = input.dataset.signUrl || "";
         const form = input.closest("form");
         const status = input.parentElement ? $("[data-direct-upload-list]", input.parentElement) : null;
-        const maxBytes = kind === "video" ? 200 * 1024 * 1024 : 30 * 1024 * 1024;
+        const maxBytes = kind === "video" ? MAX_VIDEO_UPLOAD_BYTES : MAX_AUDIO_UPLOAD_BYTES;
         const allowed = kind === "video" ? ["mp4", "webm"] : ["mp3", "m4a", "wav"];
+        const maxItems = 6;
         if (!form || !target || !signUrl) return;
 
-        const uploadFile = async (file) => {
+        let busy = false;
+
+        window.addEventListener("beforeunload", (event) => {
+            if (!busy) return;
+            event.preventDefault();
+            event.returnValue = "";
+        });
+
+        form.addEventListener("submit", (event) => {
+            if (!busy) return;
+            event.preventDefault();
+            window.alert("Tunggu unggahan selesai dulu, lalu klik Simpan.");
+        }, true);
+
+        const uploadWithProgress = (file, url, onProgress) => new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open("PUT", url, true);
+            xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+            xhr.timeout = 30 * 60 * 1000;
+            xhr.upload.onprogress = (event) => {
+                if (event.lengthComputable && typeof onProgress === "function") {
+                    onProgress(Math.round((event.loaded / event.total) * 100));
+                }
+            };
+            xhr.onload = () => {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    resolve();
+                    return;
+                }
+                if (xhr.status === 413) {
+                    reject(new Error("File ditolak penyimpanan karena terlalu besar (batas 50 MB). Perkecil atau potong video."));
+                    return;
+                }
+                reject(new Error("Gagal mengunggah file ke penyimpanan (HTTP " + xhr.status + "). Coba lagi."));
+            };
+            xhr.onerror = () => reject(new Error("Koneksi terputus saat mengunggah. Periksa internet lalu coba lagi."));
+            xhr.ontimeout = () => reject(new Error("Unggahan terlalu lama. Coba lagi."));
+            xhr.onabort = () => reject(new Error("Unggahan dibatalkan."));
+            xhr.send(file);
+        });
+
+        const uploadFile = async (file, onProgress) => {
             const meta = new FormData();
             meta.append("kind", kind);
             meta.append("filename", file.name);
@@ -687,12 +749,7 @@
             if (!res.ok) throw new Error(data.message || "Gagal menyiapkan unggahan.");
             if (!data.direct) return { direct: false };
 
-            const put = await fetch(data.uploadUrl, {
-                method: "PUT",
-                headers: { "Content-Type": file.type || "application/octet-stream" },
-                body: file,
-            });
-            if (!put.ok) throw new Error("Gagal mengunggah file ke penyimpanan.");
+            await uploadWithProgress(file, data.uploadUrl, onProgress);
             return { direct: true, path: data.path };
         };
 
@@ -708,12 +765,24 @@
                     return;
                 }
                 if (file.size > maxBytes) {
-                    window.alert(kind === "video" ? "Ukuran video melebihi 200 MB." : "Ukuran audio melebihi 30 MB.");
-                    input.value = "";
-                    return;
+                    window.alert(kind === "video"
+                        ? "Ukuran video melebihi 48 MB. Pilih video lain, atau video akan dipotong dulu di editor."
+                        : "Ukuran audio melebihi 30 MB.");
+                    if (kind !== "video") {
+                        input.value = "";
+                        return;
+                    }
                 }
             }
 
+            const existing = form.querySelectorAll('input[type="hidden"][name="' + target + '[]"]').length;
+            if (existing + files.length > maxItems) {
+                window.alert("Maksimal " + maxItems + " file " + (kind === "video" ? "video" : "audio") + " per layanan.");
+                input.value = "";
+                return;
+            }
+
+            busy = true;
             input.disabled = true;
             const added = [];
             const finalFiles = [];
@@ -731,10 +800,15 @@
                             return;
                         }
                         file = trimmed;
+                        if (file.size > maxBytes) {
+                            throw new Error("Ukuran video masih melebihi 48 MB. Perpendek durasi lalu coba lagi.");
+                        }
                     }
                     finalFiles.push(file);
-                    if (status) status.textContent = "Mengunggah " + file.name + "…";
-                    const res = await uploadFile(file);
+                    if (status) status.textContent = "Mengunggah " + file.name + "… 0%";
+                    const res = await uploadFile(file, (pct) => {
+                        if (status) status.textContent = "Mengunggah " + file.name + "… " + pct + "%";
+                    });
 
                     if (!res.direct) {
                         // Supabase belum diatur: kirim file (termasuk hasil potongan) lewat form biasa.
@@ -758,13 +832,14 @@
                 }
 
                 input.value = "";
-                if (status) status.textContent = finalFiles.map((f) => f.name).join(", ") + " siap disimpan.";
+                if (status) status.textContent = finalFiles.map((f) => f.name).join(", ") + " siap disimpan. Klik Simpan untuk menyimpan layanan.";
             } catch (err) {
                 added.forEach((el) => el.remove());
                 input.value = "";
                 if (status) status.textContent = "";
                 window.alert(err.message || "Unggahan gagal. Coba lagi.");
             } finally {
+                busy = false;
                 input.disabled = false;
             }
         });
