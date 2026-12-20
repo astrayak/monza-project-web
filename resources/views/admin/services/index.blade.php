@@ -48,15 +48,15 @@
                                 <td>
                                     @if($service->price_discount)
                                         <span class="cell-text">
-                                            <strong>{{ $service->price_discount }}</strong>
+                                            <strong>{{ \App\Models\Service::formatPriceText($service->price_discount) }}</strong>
                                             <small>
-                                                @if($service->price_original)<s>{{ $service->price_original }}</s>@endif
-                                                {{ $service->discount_label ? '· '.$service->discount_label : '' }}
+                                                @if($service->price_original)<s>{{ \App\Models\Service::formatPriceText($service->price_original) }}</s>@endif
+                                                {{ $service->discountText() ? '· '.$service->discountText() : '' }}
                                                 {{ $service->promo_text ? '· '.$service->promo_text : '' }}
                                             </small>
                                         </span>
                                     @elseif($service->price_label || $service->price_original)
-                                        <span class="pill pill-neutral">{{ $service->price_label ?: $service->price_original }}</span>
+                                        <span class="pill pill-neutral">{{ \App\Models\Service::formatPriceText($service->price_label ?: $service->price_original) }}</span>
                                     @else
                                         <span class="muted">—</span>
                                     @endif

@@ -16,14 +16,23 @@
                         $serviceExcerpt = $service->tr('excerpt');
                         $serviceDescription = $service->tr('description');
                         $serviceFeatures = $service->tr('features') ?? [];
-                        $servicePrice = $service->tr('price_label');
+                        $servicePrice = trim((string) $service->tr('price_label'));
                         $priceOriginal = trim((string) $service->price_original);
                         $priceDiscount = trim((string) $service->price_discount);
-                        $discountLabel = trim((string) $service->tr('discount_label'));
+                        $discountLabel = $service->discountText();
                         $promoText = trim((string) $service->tr('promo_text'));
+
+                        if ($priceDiscount === '' && $priceOriginal !== '' && (float) ($service->discount_percent ?? 0) > 0) {
+                            $parsed = \App\Models\Service::parseMoney($priceOriginal);
+                            if ($parsed !== null) {
+                                $priceDiscount = \App\Models\Service::formatRupiah($parsed * (1 - (float) $service->discount_percent / 100));
+                            }
+                        }
+
                         $hasDiscount = $priceDiscount !== '';
-                        $mainPrice = $hasDiscount ? $priceDiscount : ($servicePrice !== '' ? $servicePrice : $priceOriginal);
-                        $strikePrice = ($hasDiscount && $priceOriginal !== '' && $priceOriginal !== $priceDiscount) ? $priceOriginal : '';
+                        $mainPrice = \App\Models\Service::formatPriceText($hasDiscount ? $priceDiscount : ($servicePrice !== '' ? $servicePrice : $priceOriginal));
+                        $strikeRaw = $hasDiscount ? \App\Models\Service::formatPriceText($priceOriginal) : '';
+                        $strikePrice = ($strikeRaw !== '' && $strikeRaw !== $mainPrice) ? $strikeRaw : '';
                         $demoMedia = collect();
                         if ((string) $service->image !== '') {
                             $demoMedia->push(['type' => 'image', 'src' => media_url($service->image), 'caption' => '']);

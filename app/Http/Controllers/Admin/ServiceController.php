@@ -36,6 +36,7 @@ class ServiceController extends Controller
         $data['features_en'] = $this->parseFeatures($request->input('features_en'));
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
+        $data = $this->applyDiscount($data);
 
         if ($request->hasFile('image')) {
             $data['image'] = ImageUploader::store($request->file('image'), 'services');
@@ -64,6 +65,7 @@ class ServiceController extends Controller
         $data['features_en'] = $this->parseFeatures($request->input('features_en'));
         $data['is_active'] = $request->boolean('is_active');
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
+        $data = $this->applyDiscount($data);
 
         if ($request->hasFile('image')) {
             ImageUploader::delete($service->image);
@@ -110,6 +112,7 @@ class ServiceController extends Controller
             'price_discount' => ['nullable', 'string', 'max:80'],
             'discount_label' => ['nullable', 'string', 'max:60'],
             'discount_label_en' => ['nullable', 'string', 'max:60'],
+            'discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'promo_text' => ['nullable', 'string', 'max:160'],
             'promo_text_en' => ['nullable', 'string', 'max:160'],
             'title_en' => ['nullable', 'string', 'max:120'],
@@ -157,6 +160,7 @@ class ServiceController extends Controller
             'price_original' => 'harga asli',
             'price_discount' => 'harga diskon',
             'discount_label' => 'label diskon',
+            'discount_percent' => 'diskon (%)',
             'promo_text' => 'teks promosi',
             'image' => 'gambar layanan',
             'sort_order' => 'urutan',
@@ -164,6 +168,44 @@ class ServiceController extends Controller
             'media_images.*' => 'contoh foto',
             'new_video_url.*' => 'tautan video',
         ]);
+    }
+
+    /**
+     * Hitung harga diskon otomatis dari harga asli dan persen diskon.
+     * Bila persen diskon diisi dan harga asli bisa dibaca, harga diskon dihitung ulang.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function applyDiscount(array $data): array
+    {
+        // Semua teks harga dirapikan agar memakai awalan Rp.
+        foreach (['price_original', 'price_label', 'price_label_en'] as $field) {
+            if (isset($data[$field]) && trim((string) $data[$field]) !== '') {
+                $data[$field] = Service::formatPriceText((string) $data[$field]);
+            }
+        }
+
+        $percent = isset($data['discount_percent']) ? (float) $data['discount_percent'] : 0.0;
+
+        if ($percent <= 0) {
+            $data['discount_percent'] = null;
+            $data['price_discount'] = isset($data['price_discount']) && trim((string) $data['price_discount']) !== ''
+                ? Service::formatPriceText((string) $data['price_discount'])
+                : null;
+
+            return $data;
+        }
+
+        $original = Service::parseMoney($data['price_original'] ?? null);
+
+        if ($original !== null && $original > 0) {
+            $data['price_discount'] = Service::formatRupiah($original * (1 - $percent / 100));
+        } elseif (isset($data['price_discount']) && trim((string) $data['price_discount']) !== '') {
+            $data['price_discount'] = Service::formatPriceText((string) $data['price_discount']);
+        }
+
+        return $data;
     }
 
     /**

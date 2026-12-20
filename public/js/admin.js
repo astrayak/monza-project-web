@@ -922,6 +922,58 @@
     }
 
     /* ---------------------------------------------------------------------
+       Harga diskon otomatis dari harga asli + diskon (%)
+       --------------------------------------------------------------------- */
+    (function () {
+        const parseMoney = (text) => {
+            let raw = String(text || "").toLowerCase().trim();
+            if (!raw) return null;
+            raw = raw.replace(/[\s\u00a0]/g, "").replace(/^rp\.?/i, "");
+            let mult = 1;
+            if (/(jt|juta)$/.test(raw)) { mult = 1e6; raw = raw.replace(/(jt|juta)$/, ""); }
+            else if (/(rb|ribu|k)$/.test(raw)) { mult = 1e3; raw = raw.replace(/(rb|ribu|k)$/, ""); }
+            else if (/(m|miliar)$/.test(raw)) { mult = 1e9; raw = raw.replace(/(m|miliar)$/, ""); }
+            if (mult > 1) {
+                raw = raw.replace(/,/g, ".").replace(/[^0-9.]/g, "");
+                if (!raw || (raw.match(/\./g) || []).length > 1) return null;
+                const n = parseFloat(raw);
+                return isNaN(n) ? null : n * mult;
+            }
+            raw = raw.replace(/[^0-9.,]/g, "");
+            if (!raw) return null;
+            if (raw.indexOf(",") !== -1) {
+                raw = /,\d{1,2}$/.test(raw) && raw.indexOf(".") === -1
+                    ? raw.replace(/,/g, ".")
+                    : raw.replace(/,/g, "");
+            }
+            raw = raw.replace(/\./g, "");
+            const n = parseFloat(raw);
+            return isNaN(n) ? null : n;
+        };
+        const formatRupiah = (value) => "Rp" + Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+
+        const original = document.querySelector("[data-price-original]");
+        const percent = document.querySelector("[data-discount-percent]");
+        const discount = document.querySelector("[data-price-discount]");
+
+        if (!original || !percent || !discount) return;
+
+        const update = () => {
+            const pct = parseFloat(percent.value);
+            const base = parseMoney(original.value);
+            if (!isNaN(pct) && pct > 0 && base !== null && base > 0) {
+                discount.value = formatRupiah(base * (1 - pct / 100));
+            } else if (!discount.dataset.manual) {
+                discount.value = "";
+            }
+        };
+
+        original.addEventListener("input", update);
+        percent.addEventListener("input", update);
+        update();
+    })();
+
+    /* ---------------------------------------------------------------------
        Terjemahan teks panel admin ke bahasa Inggris (mode EN)
        --------------------------------------------------------------------- */
     if (window.MONZA_LOCALE === "en" && Object.keys(dict).length > 0) {

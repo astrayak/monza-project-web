@@ -57,14 +57,20 @@
                     <div class="afield-row">
                         <div class="afield">
                             <label for="price_original">Harga asli <span class="opt">opsional</span></label>
-                            <input type="text" id="price_original" name="price_original" value="{{ old('price_original', $service->price_original) }}" maxlength="80" placeholder="Contoh: Rp2.500.000" class="@error('price_original') is-invalid @enderror">
-                            <p class="ahint">Dicoret jika harga diskon diisi.</p>
+                            <input type="text" id="price_original" name="price_original" value="{{ old('price_original', $service->price_original) }}" maxlength="80" placeholder="Contoh: 1,2jt atau Rp1.200.000" class="@error('price_original') is-invalid @enderror" data-price-original>
+                            <p class="ahint">Boleh tulis 1,2jt, 1.200.000, atau Rp1.200.000. Otomatis jadi Rupiah.</p>
                             @error('price_original')<p class="afield-error">{{ $message }}</p>@enderror
                         </div>
                         <div class="afield">
-                            <label for="price_discount">Harga diskon <span class="opt">opsional</span></label>
-                            <input type="text" id="price_discount" name="price_discount" value="{{ old('price_discount', $service->price_discount) }}" maxlength="80" placeholder="Contoh: Rp1.750.000" class="@error('price_discount') is-invalid @enderror">
-                            <p class="ahint">Tampil sebagai harga utama jika diisi.</p>
+                            <label for="discount_percent">Diskon (%) <span class="opt">opsional</span></label>
+                            <input type="number" id="discount_percent" name="discount_percent" value="{{ old('discount_percent', $service->discount_percent) }}" min="0" max="100" step="0.01" placeholder="Contoh: 30" class="@error('discount_percent') is-invalid @enderror" data-discount-percent>
+                            <p class="ahint">Harga diskon dihitung otomatis dari harga asli.</p>
+                            @error('discount_percent')<p class="afield-error">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="afield">
+                            <label for="price_discount">Harga diskon <span class="opt">otomatis</span></label>
+                            <input type="text" id="price_discount" name="price_discount" value="{{ old('price_discount', $service->price_discount) }}" maxlength="80" placeholder="Terisi otomatis" readonly data-price-discount>
+                            <p class="ahint">Tampil sebagai harga utama dan harga asli dicoret.</p>
                             @error('price_discount')<p class="afield-error">{{ $message }}</p>@enderror
                         </div>
                     </div>
@@ -72,7 +78,8 @@
                     <div class="afield-row">
                         <div class="afield">
                             <label for="discount_label">Label diskon <span class="opt">opsional</span></label>
-                            <input type="text" id="discount_label" name="discount_label" value="{{ old('discount_label', $service->discount_label) }}" maxlength="60" placeholder="Contoh: Hemat 30%" class="@error('discount_label') is-invalid @enderror">
+                            <input type="text" id="discount_label" name="discount_label" value="{{ old('discount_label', $service->discount_label) }}" maxlength="60" placeholder="Otomatis: Hemat 30%" class="@error('discount_label') is-invalid @enderror">
+                            <p class="ahint">Kosongkan agar otomatis jadi “Hemat 30%”.</p>
                             @error('discount_label')<p class="afield-error">{{ $message }}</p>@enderror
                         </div>
                         <div class="afield">

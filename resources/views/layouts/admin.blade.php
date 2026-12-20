@@ -161,6 +161,6 @@
         window.MONZA_LOCALE = @json($locale);
         window.MONZA_I18N = @json((object) $i18n);
     </script>
-    <script src="{{ asset('js/admin.js') }}?v=7" defer></script>
+    <script src="{{ asset('js/admin.js') }}?v=8" defer></script>
 </body>
 </html>
