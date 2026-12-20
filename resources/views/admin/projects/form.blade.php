@@ -62,13 +62,13 @@
 
                     <div class="afield">
                         <label for="description">Deskripsi proyek <span class="opt">opsional</span></label>
-                        <textarea id="description" name="description" rows="6" maxlength="2000" placeholder="Ceritakan tantangan, apa yang Monza Project kerjakan, dan hasilnya." class="@error('description') is-invalid @enderror">{{ old('description', $project->description) }}</textarea>
+                        <textarea id="description" name="description" rows="4" maxlength="2000" placeholder="Ceritakan tantangan, apa yang Monza Project kerjakan, dan hasilnya." class="@error('description') is-invalid @enderror">{{ old('description', $project->description) }}</textarea>
                         <p class="ahint">Maksimal 2.000 karakter. Tampil di jendela detail proyek.</p>
                         @error('description')<p class="afield-error">{{ $message }}</p>@enderror
                     </div>
 
-                    <div class="en-block">
-                        <p class="en-block-title">English version <span class="en-tag">EN</span></p>
+                    <details class="en-block">
+                        <summary class="en-block-title">English version <span class="en-tag">EN</span> <span class="en-block-hint">klik untuk buka</span></summary>
                         <div class="afield">
                             <label for="title_en">Project title (English)</label>
                             <input type="text" id="title_en" name="title_en" value="{{ old('title_en', $project->title_en) }}" maxlength="140" class="@error('title_en') is-invalid @enderror">
@@ -85,7 +85,7 @@
                             @error('description_en')<p class="afield-error">{{ $message }}</p>@enderror
                         </div>
                         <p class="ahint">Kosongkan untuk memakai teks bahasa Indonesia.</p>
-                    </div>
+                    </details>
                 </div>
             </section>
         </div>
@@ -133,7 +133,8 @@
                             'name' => 'image',
                             'label' => 'Foto proyek',
                             'value' => $project->image,
-                            'hint' => $editing ? 'Biarkan kosong jika tidak ingin mengganti foto. JPG, PNG, atau WebP. Maks 6 MB. Rasio 4:3 disarankan.' : 'Wajib untuk proyek baru. JPG, PNG, atau WebP. Maks 6 MB. Rasio 4:3 disarankan.',
+                            'aspect' => '4:3',
+                            'hint' => ($editing ? 'Biarkan kosong jika tidak ingin mengganti foto.' : 'Wajib untuk proyek baru.').' JPG, PNG, atau WebP. Maks 6 MB. Bisa dipotong dengan rasio 4:3, 16:9, 9:16, dan lainnya.',
                         ])
                     </div>
                 </section>

@@ -26,7 +26,7 @@ class TrackAdminActivity
         $limit = max(1, (int) config('admin.idle_minutes', 30)) * 60;
 
         if ($last !== null && ($now - $last) > $limit && ! $request->routeIs('admin.logout')) {
-            ActivityLog::record($admin, 'idle', $request->ip());
+            ActivityLog::record($admin, 'idle', $request->ip(), $request->userAgent());
 
             Auth::guard('admin')->logout();
             $request->session()->invalidate();

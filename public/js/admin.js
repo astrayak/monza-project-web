@@ -1,39 +1,39 @@
-(() => {
-    "use strict";
-
-    const $ = (selector, context = document) => context.querySelector(selector);
-    const $$ = (selector, context = document) => Array.from(context.querySelectorAll(selector));
-
-    /* ---------------------------------------------------------------------
-       Sidebar mobile
-       --------------------------------------------------------------------- */
-    const sidebar = $("#adminSidebar");
-    const sidebarToggle = $("#sidebarToggle");
-    const sidebarClose = $("#sidebarClose");
-    const sidebarBackdrop = $("#sidebarBackdrop");
-
-    const setSidebar = (open, returnFocus = false) => {
-        document.body.classList.toggle("sidebar-open", open);
-        if (sidebarBackdrop) sidebarBackdrop.hidden = !open;
-        if (sidebarToggle) sidebarToggle.setAttribute("aria-expanded", open ? "true" : "false");
-        if (!open && returnFocus && sidebarToggle) sidebarToggle.focus();
-    };
-
-    if (sidebar && sidebarToggle) {
-        sidebarToggle.addEventListener("click", () => setSidebar(!document.body.classList.contains("sidebar-open")));
-        if (sidebarClose) sidebarClose.addEventListener("click", () => setSidebar(false, true));
-        if (sidebarBackdrop) sidebarBackdrop.addEventListener("click", () => setSidebar(false, true));
-        $$("a", sidebar).forEach((link) => link.addEventListener("click", () => setSidebar(false)));
-        document.addEventListener("keydown", (event) => {
-            if (event.key === "Escape" && document.body.classList.contains("sidebar-open")) {
-                setSidebar(false, true);
-            }
-        });
-        window.addEventListener("resize", () => {
-            if (window.innerWidth > 1100 && document.body.classList.contains("sidebar-open")) setSidebar(false);
-        });
-    }
-
+(() => {
+    "use strict";
+
+    const $ = (selector, context = document) => context.querySelector(selector);
+    const $$ = (selector, context = document) => Array.from(context.querySelectorAll(selector));
+
+    /* ---------------------------------------------------------------------
+       Sidebar mobile
+       --------------------------------------------------------------------- */
+    const sidebar = $("#adminSidebar");
+    const sidebarToggle = $("#sidebarToggle");
+    const sidebarClose = $("#sidebarClose");
+    const sidebarBackdrop = $("#sidebarBackdrop");
+
+    const setSidebar = (open, returnFocus = false) => {
+        document.body.classList.toggle("sidebar-open", open);
+        if (sidebarBackdrop) sidebarBackdrop.hidden = !open;
+        if (sidebarToggle) sidebarToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        if (!open && returnFocus && sidebarToggle) sidebarToggle.focus();
+    };
+
+    if (sidebar && sidebarToggle) {
+        sidebarToggle.addEventListener("click", () => setSidebar(!document.body.classList.contains("sidebar-open")));
+        if (sidebarClose) sidebarClose.addEventListener("click", () => setSidebar(false, true));
+        if (sidebarBackdrop) sidebarBackdrop.addEventListener("click", () => setSidebar(false, true));
+        $$("a", sidebar).forEach((link) => link.addEventListener("click", () => setSidebar(false)));
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && document.body.classList.contains("sidebar-open")) {
+                setSidebar(false, true);
+            }
+        });
+        window.addEventListener("resize", () => {
+            if (window.innerWidth > 1100 && document.body.classList.contains("sidebar-open")) setSidebar(false);
+        });
+    }
+
         /* ---------------------------------------------------------------------
        Tutup alert
        --------------------------------------------------------------------- */
@@ -86,99 +86,577 @@
         };
         input.addEventListener("change", sync);
     });
-
-
-    /* ---------------------------------------------------------------------
-       Konfirmasi hapus
-       --------------------------------------------------------------------- */
-    $$("form[data-confirm]").forEach((form) => {
-        form.addEventListener("submit", (event) => {
-            const message = form.dataset.confirm || "Yakin ingin menghapus? Tindakan ini tidak bisa dibatalkan.";
-            if (!window.confirm(message)) {
-                event.preventDefault();
-            }
-        });
-    });
-
-    /* ---------------------------------------------------------------------
-       Pratinjau gambar sebelum diunggah
-       --------------------------------------------------------------------- */
-    const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
-
-    $$("[data-image-field]").forEach((field) => {
-        const input = $("[data-image-input]", field);
-        const preview = $("[data-image-preview]", field);
-        const dropLabel = $(".image-drop", field);
-        const removeCheckbox = $("[data-image-remove]", field);
-        if (!input || !preview) return;
-
-        const showPreview = (file) => {
-            const objectUrl = URL.createObjectURL(file);
-            preview.classList.remove("image-preview--empty", "image-preview--dark");
-            preview.innerHTML = "";
-
-            const image = document.createElement("img");
-            image.src = objectUrl;
-            image.alt = "Pratinjau gambar baru";
-            preview.appendChild(image);
-
-            const note = document.createElement("span");
-            note.className = "image-new-note";
-            note.textContent = "Pratinjau gambar baru — belum tersimpan";
-            preview.appendChild(note);
-        };
-
-        input.addEventListener("change", () => {
-            const file = input.files && input.files[0];
-            if (!file) return;
-
-            if (!file.type || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-                window.alert("File harus berupa gambar JPG, PNG, atau WebP.");
-                input.value = "";
-                return;
-            }
-            if (file.size > MAX_IMAGE_BYTES) {
-                window.alert("Ukuran gambar melebihi 6 MB. Pilih gambar yang lebih kecil.");
-                input.value = "";
-                return;
-            }
-
-            if (removeCheckbox) removeCheckbox.checked = false;
-            showPreview(file);
-        });
-
-        if (dropLabel) {
-            ["dragenter", "dragover"].forEach((eventName) => {
-                dropLabel.addEventListener(eventName, (event) => {
-                    event.preventDefault();
-                    dropLabel.classList.add("is-dragover");
-                });
-            });
-
-            ["dragleave", "dragend", "drop"].forEach((eventName) => {
-                dropLabel.addEventListener(eventName, (event) => {
-                    event.preventDefault();
-                    dropLabel.classList.remove("is-dragover");
-                });
-            });
-
-            dropLabel.addEventListener("drop", (event) => {
-                const file = event.dataTransfer && event.dataTransfer.files ? event.dataTransfer.files[0] : null;
-                if (!file) return;
-                try {
-                    const transfer = new DataTransfer();
-                    transfer.items.add(file);
-                    input.files = transfer.files;
-                    input.dispatchEvent(new Event("change", { bubbles: true }));
-                } catch {
-                    // Browser lama: pengguna tetap bisa memilih lewat klik.
-                }
-            });
-        }
-    });
-
+
+
+    /* ---------------------------------------------------------------------
+       Konfirmasi hapus
+       --------------------------------------------------------------------- */
+    $$("form[data-confirm]").forEach((form) => {
+        form.addEventListener("submit", (event) => {
+            const message = form.dataset.confirm || "Yakin ingin menghapus? Tindakan ini tidak bisa dibatalkan.";
+            if (!window.confirm(message)) {
+                event.preventDefault();
+            }
+        });
+    });
+
         /* ---------------------------------------------------------------------
-       Unggah langsung video/audio ke Supabase Storage
+       Modal editor media (potong gambar / durasi video)
+       --------------------------------------------------------------------- */
+    const MediaEditor = (() => {
+        let root, titleEl, bodyEl, footEl, onEscape = null;
+
+        const ensure = () => {
+            if (root) return;
+            root = document.createElement("div");
+            root.className = "mmed";
+            root.hidden = true;
+            root.innerHTML =
+                '<div class="mmed-backdrop" data-mmed-close></div>' +
+                '<div class="mmed-box" role="dialog" aria-modal="true">' +
+                '<div class="mmed-head"><h3 data-mmed-title></h3><button type="button" class="mmed-x" data-mmed-close aria-label="Tutup">×</button></div>' +
+                '<div class="mmed-body" data-mmed-body></div>' +
+                '<div class="mmed-foot" data-mmed-foot></div>' +
+                "</div>";
+            document.body.appendChild(root);
+            titleEl = $("[data-mmed-title]", root);
+            bodyEl = $("[data-mmed-body]", root);
+            footEl = $("[data-mmed-foot]", root);
+            $$("[data-mmed-close]", root).forEach((el) => el.addEventListener("click", () => MediaEditor.close()));
+            document.addEventListener("keydown", (event) => {
+                if (event.key === "Escape" && root && !root.hidden) MediaEditor.close();
+            });
+        };
+
+        const close = () => {
+            if (!root || root.hidden) return;
+            root.hidden = true;
+            document.body.classList.remove("mmed-open");
+            $$("video", bodyEl).forEach((video) => {
+                video.pause();
+                video.removeAttribute("src");
+                video.load();
+            });
+            const cancel = onEscape;
+            onEscape = null;
+            bodyEl.innerHTML = "";
+            footEl.innerHTML = "";
+            if (typeof cancel === "function") cancel();
+        };
+
+        const button = (label, className, handler) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "abtn " + className;
+            b.textContent = label;
+            b.addEventListener("click", handler);
+            return b;
+        };
+
+        return {
+            open({ title, onCancel }) {
+                ensure();
+                titleEl.textContent = title || "";
+                bodyEl.innerHTML = "";
+                footEl.innerHTML = "";
+                root.hidden = false;
+                document.body.classList.add("mmed-open");
+                onEscape = onCancel || null;
+            },
+            close,
+            bodyEl: () => bodyEl,
+            footEl: () => footEl,
+            button,
+        };
+    })();
+
+    const formatMediaTime = (sec) => {
+        const total = Math.max(0, Math.floor(Number(sec) || 0));
+        return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
+    };
+
+    const ASPECTS = { "16:9": 16 / 9, "9:16": 9 / 16, "4:3": 4 / 3, "3:4": 3 / 4, "1:1": 1, "3:2": 3 / 2, "2:3": 2 / 3 };
+    const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
+
+    const cropImage = (file, initialAspect = "asli") => new Promise((resolve) => {
+        const objectUrl = URL.createObjectURL(file);
+        const img = new Image();
+        let done = false;
+        let aspect = ASPECTS[initialAspect] ? initialAspect : "asli";
+        let zoom = 1;
+        let offX = 0;
+        let offY = 0;
+        let frameW = 320;
+        let frameH = 180;
+        let canvas, ctx, zoomInput, hint;
+
+        const finish = (result) => {
+            if (done) return;
+            done = true;
+            MediaEditor.close();
+            URL.revokeObjectURL(objectUrl);
+            resolve(result);
+        };
+
+        img.onload = () => {
+            MediaEditor.open({ title: "Potong gambar · " + file.name, onCancel: () => finish(null) });
+            const body = MediaEditor.bodyEl();
+            const foot = MediaEditor.footEl();
+            const cropMode = () => aspect !== "asli";
+
+            const chips = document.createElement("div");
+            chips.className = "mmed-chips";
+            ["asli", ...Object.keys(ASPECTS)].forEach((key) => {
+                const chip = document.createElement("button");
+                chip.type = "button";
+                chip.className = "mmed-chip" + (key === aspect ? " is-active" : "");
+                chip.textContent = key === "asli" ? "Asli" : key;
+                chip.addEventListener("click", () => {
+                    aspect = key;
+                    zoom = 1;
+                    offX = 0;
+                    offY = 0;
+                    $$(".mmed-chip", chips).forEach((c) => c.classList.toggle("is-active", c === chip));
+                    resize();
+                });
+                chips.appendChild(chip);
+            });
+
+            const stage = document.createElement("div");
+            stage.className = "mmed-stage";
+            canvas = document.createElement("canvas");
+            canvas.className = "mmed-canvas";
+            stage.appendChild(canvas);
+            ctx = canvas.getContext("2d");
+
+            const zoomRow = document.createElement("label");
+            zoomRow.className = "mmed-zoom";
+            const zoomLabel = document.createElement("span");
+            zoomLabel.textContent = "Perbesar";
+            zoomInput = document.createElement("input");
+            zoomInput.type = "range";
+            zoomInput.min = "1";
+            zoomInput.max = "3";
+            zoomInput.step = "0.01";
+            zoomInput.value = "1";
+            zoomInput.addEventListener("input", () => {
+                zoom = Number(zoomInput.value) || 1;
+                clampOffsets();
+                draw();
+            });
+            zoomRow.appendChild(zoomLabel);
+            zoomRow.appendChild(zoomInput);
+
+            hint = document.createElement("p");
+            hint.className = "mmed-hint";
+            hint.textContent = "Geser gambar di dalam kotak untuk mengatur posisi, atau pilih rasio di atas.";
+
+            body.appendChild(chips);
+            body.appendChild(stage);
+            body.appendChild(zoomRow);
+            body.appendChild(hint);
+
+            const clampOffsets = () => {
+                const scale = Math.max(frameW / img.naturalWidth, frameH / img.naturalHeight) * zoom;
+                const dw = img.naturalWidth * scale;
+                const dh = img.naturalHeight * scale;
+                const maxX = Math.max(0, (dw - frameW) / 2);
+                const maxY = Math.max(0, (dh - frameH) / 2);
+                offX = Math.min(maxX, Math.max(-maxX, offX));
+                offY = Math.min(maxY, Math.max(-maxY, offY));
+            };
+
+            const metrics = () => {
+                const scale = Math.max(frameW / img.naturalWidth, frameH / img.naturalHeight) * zoom;
+                const dw = img.naturalWidth * scale;
+                const dh = img.naturalHeight * scale;
+                return { scale, left: (frameW - dw) / 2 + offX, top: (frameH - dh) / 2 + offY };
+            };
+
+            const draw = () => {
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = Math.round(frameW * dpr);
+                canvas.height = Math.round(frameH * dpr);
+                canvas.style.width = frameW + "px";
+                canvas.style.height = frameH + "px";
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.clearRect(0, 0, frameW, frameH);
+                const m = metrics();
+                ctx.drawImage(img, m.left, m.top, img.naturalWidth * m.scale, img.naturalHeight * m.scale);
+            };
+
+            const resize = () => {
+                const maxW = Math.min(540, (window.innerWidth || 800) - 80);
+                const maxH = Math.min(340, (window.innerHeight || 700) * 0.45);
+                if (cropMode()) {
+                    const ratio = ASPECTS[aspect];
+                    frameW = maxW;
+                    frameH = frameW / ratio;
+                    if (frameH > maxH) {
+                        frameH = maxH;
+                        frameW = frameH * ratio;
+                    }
+                } else {
+                    const ratio = img.naturalWidth / img.naturalHeight;
+                    frameW = maxW;
+                    frameH = frameW / ratio;
+                    if (frameH > maxH) {
+                        frameH = maxH;
+                        frameW = frameH * ratio;
+                    }
+                }
+                frameW = Math.max(80, Math.round(frameW));
+                frameH = Math.max(80, Math.round(frameH));
+                zoomInput.disabled = !cropMode();
+                zoomInput.value = String(zoom);
+                hint.style.display = cropMode() ? "" : "none";
+                clampOffsets();
+                draw();
+            };
+
+            let dragging = false;
+            let lastX = 0;
+            let lastY = 0;
+            canvas.addEventListener("pointerdown", (event) => {
+                if (!cropMode()) return;
+                dragging = true;
+                lastX = event.clientX;
+                lastY = event.clientY;
+                try { canvas.setPointerCapture(event.pointerId); } catch {}
+            });
+            canvas.addEventListener("pointermove", (event) => {
+                if (!dragging) return;
+                offX += event.clientX - lastX;
+                offY += event.clientY - lastY;
+                lastX = event.clientX;
+                lastY = event.clientY;
+                clampOffsets();
+                draw();
+            });
+            const stopDrag = () => { dragging = false; };
+            canvas.addEventListener("pointerup", stopDrag);
+            canvas.addEventListener("pointercancel", stopDrag);
+
+            foot.appendChild(MediaEditor.button("Batal", "abtn-ghost", () => finish(null)));
+            foot.appendChild(MediaEditor.button("Pakai asli", "abtn-ghost", () => finish(file)));
+            foot.appendChild(MediaEditor.button("Terapkan potongan", "abtn-primary", () => {
+                if (!cropMode()) {
+                    finish(file);
+                    return;
+                }
+                const m = metrics();
+                let sx = -m.left / m.scale;
+                let sy = -m.top / m.scale;
+                const sw = frameW / m.scale;
+                const sh = frameH / m.scale;
+                sx = Math.min(Math.max(0, sx), Math.max(0, img.naturalWidth - sw));
+                sy = Math.min(Math.max(0, sy), Math.max(0, img.naturalHeight - sh));
+                const outW = Math.max(1, Math.min(1920, Math.round(sw)));
+                const outH = Math.max(1, Math.round(outW * frameH / frameW));
+                const out = document.createElement("canvas");
+                out.width = outW;
+                out.height = outH;
+                out.getContext("2d").drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
+                out.toBlob((blob) => {
+                    if (!blob) {
+                        finish(file);
+                        return;
+                    }
+                    const base = file.name.replace(/\.[^.]+$/, "") || "gambar";
+                    finish(new File([blob], base + "-potong.jpg", { type: "image/jpeg" }));
+                }, "image/jpeg", 0.9);
+            }));
+
+            resize();
+        };
+        img.onerror = () => finish(file);
+        img.src = objectUrl;
+    });
+
+    const trimVideoDialog = (file) => new Promise((resolve) => {
+        const objectUrl = URL.createObjectURL(file);
+        let done = false;
+        let start = 0;
+        let end = 0;
+
+        const finish = (result) => {
+            if (done) return;
+            done = true;
+            MediaEditor.close();
+            URL.revokeObjectURL(objectUrl);
+            resolve(result);
+        };
+
+        MediaEditor.open({ title: "Potong durasi video · " + file.name, onCancel: () => finish(null) });
+        const body = MediaEditor.bodyEl();
+        const foot = MediaEditor.footEl();
+
+        const video = document.createElement("video");
+        video.className = "mmed-video";
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = "metadata";
+        video.src = objectUrl;
+        body.appendChild(video);
+
+        const rows = document.createElement("div");
+        rows.className = "mmed-trim";
+        rows.innerHTML =
+            '<label><span>Mulai <strong data-trim-start-label>0:00</strong></span><input type="range" data-trim-start min="0" max="1" step="0.1" value="0"></label>' +
+            '<label><span>Selesai <strong data-trim-end-label>0:00</strong></span><input type="range" data-trim-end min="0" max="1" step="0.1" value="1"></label>';
+        body.appendChild(rows);
+
+        const status = document.createElement("p");
+        status.className = "mmed-hint";
+        status.textContent = "Pilih bagian video yang dipakai. Potongan diproses di browser, lalu langsung diunggah.";
+        body.appendChild(status);
+
+        const startInput = $("[data-trim-start]", rows);
+        const endInput = $("[data-trim-end]", rows);
+        const startLabel = $("[data-trim-start-label]", rows);
+        const endLabel = $("[data-trim-end-label]", rows);
+
+        const syncLabels = () => {
+            startLabel.textContent = formatMediaTime(start);
+            endLabel.textContent = formatMediaTime(end);
+            startInput.value = String(start);
+            endInput.value = String(end);
+        };
+
+        video.addEventListener("loadedmetadata", () => {
+            const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+            start = 0;
+            end = duration || 1;
+            startInput.max = String(duration || 1);
+            endInput.max = String(duration || 1);
+            syncLabels();
+        });
+        video.addEventListener("error", () => {
+            status.textContent = "Video tidak bisa dibaca di browser ini. Kamu tetap bisa memakai video asli.";
+        });
+
+        startInput.addEventListener("input", () => {
+            start = Number(startInput.value) || 0;
+            if (start > end - 0.1) start = Math.max(0, end - 0.1);
+            syncLabels();
+            video.currentTime = start;
+        });
+        endInput.addEventListener("input", () => {
+            end = Number(endInput.value) || 0;
+            if (end < start + 0.1) end = Math.min(Number(endInput.max), start + 0.1);
+            syncLabels();
+        });
+
+        const trimNow = async () => {
+            if (!video.duration || !Number.isFinite(video.duration)) {
+                window.alert("Durasi video tidak terbaca. Pakai video asli.");
+                return;
+            }
+            if (!video.captureStream && !video.mozCaptureStream) {
+                window.alert("Browser ini belum mendukung potong video. Pakai video asli.");
+                return;
+            }
+            if (!window.MediaRecorder) {
+                window.alert("Browser ini belum mendukung potong video. Pakai video asli.");
+                return;
+            }
+            const buttons = $$("button", foot);
+            buttons.forEach((b) => (b.disabled = true));
+            status.textContent = "Memotong video " + formatMediaTime(start) + "–" + formatMediaTime(end) + "… jangan tutup halaman ini.";
+
+            try {
+                video.pause();
+                video.currentTime = start;
+                await new Promise((res) => {
+                    let settled = false;
+                    const finishSeek = () => { if (!settled) { settled = true; res(); } };
+                    video.addEventListener("seeked", finishSeek, { once: true });
+                    window.setTimeout(finishSeek, 600);
+                });
+                const stream = video.captureStream ? video.captureStream() : video.mozCaptureStream();
+                const hasAudio = stream.getAudioTracks().length > 0;
+                const candidates = hasAudio
+                    ? [["video/webm;codecs=vp9,opus", "webm"], ["video/webm;codecs=vp8,opus", "webm"], ["video/webm", "webm"], ["video/mp4", "mp4"]]
+                    : [["video/webm;codecs=vp9", "webm"], ["video/webm;codecs=vp8", "webm"], ["video/webm", "webm"], ["video/mp4", "mp4"]];
+                const picked = MediaRecorder.isTypeSupported
+                    ? candidates.find(([candidate]) => MediaRecorder.isTypeSupported(candidate))
+                    : null;
+                if (!picked) throw new Error("Browser ini belum mendukung format potongan video.");
+                const [mime, ext] = picked;
+                const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4000000 });
+                const chunks = [];
+                recorder.addEventListener("dataavailable", (event) => {
+                    if (event.data && event.data.size) chunks.push(event.data);
+                });
+                const stopped = new Promise((res) => recorder.addEventListener("stop", res, { once: true }));
+                recorder.start(200);
+                await video.play();
+                await new Promise((res) => {
+                    const check = () => {
+                        if (video.currentTime >= end - 0.04 || video.ended) {
+                            res();
+                            return;
+                        }
+                        window.requestAnimationFrame(check);
+                    };
+                    check();
+                });
+                video.pause();
+                recorder.stop();
+                await stopped;
+                stream.getTracks().forEach((track) => track.stop());
+                const blob = new Blob(chunks, { type: mime.split(";")[0] });
+                if (!blob.size) throw new Error("Hasil potongan kosong.");
+                const base = file.name.replace(/\.[^.]+$/, "") || "video";
+                finish(new File([blob], base + "-potong." + ext, { type: mime.split(";")[0] }));
+            } catch (err) {
+                buttons.forEach((b) => (b.disabled = false));
+                status.textContent = "";
+                window.alert("Gagal memotong video: " + (err && err.message ? err.message : "coba lagi."));
+            }
+        };
+
+        foot.appendChild(MediaEditor.button("Batal", "abtn-ghost", () => finish(null)));
+        foot.appendChild(MediaEditor.button("Pakai video asli", "abtn-ghost", () => finish(file)));
+        foot.appendChild(MediaEditor.button("Potong & unggah", "abtn-primary", trimNow));
+    });
+
+    /* ---------------------------------------------------------------------
+       Pratinjau gambar sebelum diunggah (dengan editor potong)
+       --------------------------------------------------------------------- */
+    $$("[data-image-field]").forEach((field) => {
+        const input = $("[data-image-input]", field);
+        const preview = $("[data-image-preview]", field);
+        const dropLabel = $(".image-drop", field);
+        const removeCheckbox = $("[data-image-remove]", field);
+        if (!input || !preview) return;
+
+        const showPreview = (file) => {
+            const objectUrl = URL.createObjectURL(file);
+            preview.classList.remove("image-preview--empty", "image-preview--dark");
+            preview.innerHTML = "";
+
+            const image = document.createElement("img");
+            image.src = objectUrl;
+            image.alt = "Pratinjau gambar baru";
+            preview.appendChild(image);
+
+            const note = document.createElement("span");
+            note.className = "image-new-note";
+            note.textContent = "Pratinjau gambar baru — belum tersimpan";
+            preview.appendChild(note);
+        };
+
+        input.addEventListener("change", async () => {
+            const file = input.files && input.files[0];
+            if (!file) return;
+
+            if (!file.type || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+                window.alert("File harus berupa gambar JPG, PNG, atau WebP.");
+                input.value = "";
+                return;
+            }
+            if (file.size > MAX_IMAGE_BYTES) {
+                window.alert("Ukuran gambar melebihi 6 MB. Pilih gambar yang lebih kecil.");
+                input.value = "";
+                return;
+            }
+
+            if (removeCheckbox) removeCheckbox.checked = false;
+            const cropped = await cropImage(file, field.dataset.cropAspect || "asli");
+            if (!cropped) {
+                input.value = "";
+                return;
+            }
+            try {
+                const transfer = new DataTransfer();
+                transfer.items.add(cropped);
+                input.files = transfer.files;
+            } catch {}
+            showPreview(cropped);
+        });
+
+        if (dropLabel) {
+            ["dragenter", "dragover"].forEach((eventName) => {
+                dropLabel.addEventListener(eventName, (event) => {
+                    event.preventDefault();
+                    dropLabel.classList.add("is-dragover");
+                });
+            });
+
+            ["dragleave", "dragend", "drop"].forEach((eventName) => {
+                dropLabel.addEventListener(eventName, (event) => {
+                    event.preventDefault();
+                    dropLabel.classList.remove("is-dragover");
+                });
+            });
+
+            dropLabel.addEventListener("drop", (event) => {
+                const file = event.dataTransfer && event.dataTransfer.files ? event.dataTransfer.files[0] : null;
+                if (!file) return;
+                try {
+                    const transfer = new DataTransfer();
+                    transfer.items.add(file);
+                    input.files = transfer.files;
+                    input.dispatchEvent(new Event("change", { bubbles: true }));
+                } catch {
+                    // Browser lama: pengguna tetap bisa memilih lewat klik.
+                }
+            });
+        }
+    });
+
+    /* ---------------------------------------------------------------------
+       Banyak foto contoh: potong satu per satu sebelum diunggah
+       --------------------------------------------------------------------- */
+    $$("[data-crop-multiple]").forEach((input) => {
+        const aspect = input.dataset.cropAspect || "16:9";
+        input.addEventListener("change", async () => {
+            const files = Array.from(input.files || []);
+            if (!files.length) return;
+
+            for (const file of files) {
+                if (!file.type || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+                    window.alert("File harus berupa gambar JPG, PNG, atau WebP.");
+                    input.value = "";
+                    return;
+                }
+                if (file.size > MAX_IMAGE_BYTES) {
+                    window.alert("Ukuran gambar " + file.name + " melebihi 6 MB.");
+                    input.value = "";
+                    return;
+                }
+            }
+
+            const result = [];
+            for (const file of files) {
+                const cropped = await cropImage(file, aspect);
+                if (!cropped) {
+                    input.value = "";
+                    return;
+                }
+                result.push(cropped);
+            }
+            try {
+                const transfer = new DataTransfer();
+                result.forEach((f) => transfer.items.add(f));
+                input.files = transfer.files;
+            } catch {}
+            if (input.parentElement) {
+                let note = $("[data-crop-status]", input.parentElement);
+                if (!note) {
+                    note = document.createElement("p");
+                    note.className = "ahint";
+                    note.setAttribute("data-crop-status", "");
+                    input.parentElement.appendChild(note);
+                }
+                note.textContent = result.length + " foto siap diunggah (sudah dipotong).";
+            }
+        });
+    });
+
+    /* ---------------------------------------------------------------------
+       Unggah langsung video/audio ke Supabase Storage (dengan potong video)
        --------------------------------------------------------------------- */
     const csrfMeta = document.querySelector('meta[name="csrf-token"]');
     const csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
@@ -192,6 +670,31 @@
         const maxBytes = kind === "video" ? 200 * 1024 * 1024 : 30 * 1024 * 1024;
         const allowed = kind === "video" ? ["mp4", "webm"] : ["mp3", "m4a", "wav"];
         if (!form || !target || !signUrl) return;
+
+        const uploadFile = async (file) => {
+            const meta = new FormData();
+            meta.append("kind", kind);
+            meta.append("filename", file.name);
+            meta.append("size", String(file.size));
+
+            const res = await fetch(signUrl, {
+                method: "POST",
+                headers: { "X-CSRF-TOKEN": csrfToken, "Accept": "application/json" },
+                body: meta,
+                credentials: "same-origin",
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.message || "Gagal menyiapkan unggahan.");
+            if (!data.direct) return { direct: false };
+
+            const put = await fetch(data.uploadUrl, {
+                method: "PUT",
+                headers: { "Content-Type": file.type || "application/octet-stream" },
+                body: file,
+            });
+            if (!put.ok) throw new Error("Gagal mengunggah file ke penyimpanan.");
+            return { direct: true, path: data.path };
+        };
 
         input.addEventListener("change", async () => {
             const files = Array.from(input.files || []);
@@ -211,50 +714,51 @@
                 }
             }
 
-            const added = [];
             input.disabled = true;
-            if (status) status.textContent = "Mengunggah ke penyimpanan...";
+            const added = [];
+            const finalFiles = [];
 
             try {
-                for (const file of files) {
-                    const meta = new FormData();
-                    meta.append("kind", kind);
-                    meta.append("filename", file.name);
-                    meta.append("size", String(file.size));
+                for (const original of files) {
+                    let file = original;
+                    if (kind === "video") {
+                        if (status) status.textContent = "Menyiapkan editor video…";
+                        const trimmed = await trimVideoDialog(original);
+                        if (!trimmed) {
+                            added.forEach((el) => el.remove());
+                            input.value = "";
+                            if (status) status.textContent = "";
+                            return;
+                        }
+                        file = trimmed;
+                    }
+                    finalFiles.push(file);
+                    if (status) status.textContent = "Mengunggah " + file.name + "…";
+                    const res = await uploadFile(file);
 
-                    const res = await fetch(signUrl, {
-                        method: "POST",
-                        headers: { "X-CSRF-TOKEN": csrfToken, "Accept": "application/json" },
-                        body: meta,
-                        credentials: "same-origin",
-                    });
-                    const data = await res.json().catch(() => ({}));
-                    if (!res.ok) throw new Error(data.message || "Gagal menyiapkan unggahan.");
-
-                    if (!data.direct) {
-                        // Supabase belum diatur: biarkan form mengirim file seperti biasa.
+                    if (!res.direct) {
+                        // Supabase belum diatur: kirim file (termasuk hasil potongan) lewat form biasa.
+                        try {
+                            const transfer = new DataTransfer();
+                            finalFiles.forEach((f) => transfer.items.add(f));
+                            input.files = transfer.files;
+                        } catch {
+                            window.alert("Penyimpanan langsung belum diatur. Unggah ulang file.");
+                        }
                         if (status) status.textContent = "";
-                        input.disabled = false;
                         return;
                     }
-
-                    const put = await fetch(data.uploadUrl, {
-                        method: "PUT",
-                        headers: { "Content-Type": file.type || "application/octet-stream" },
-                        body: file,
-                    });
-                    if (!put.ok) throw new Error("Gagal mengunggah file ke penyimpanan.");
 
                     const hidden = document.createElement("input");
                     hidden.type = "hidden";
                     hidden.name = target + "[]";
-                    hidden.value = data.path;
+                    hidden.value = res.path;
                     form.appendChild(hidden);
                     added.push(hidden);
                 }
 
                 input.value = "";
-                if (status) status.textContent = files.map((f) => f.name).join(", ") + " siap disimpan.";
+                if (status) status.textContent = finalFiles.map((f) => f.name).join(", ") + " siap disimpan.";
             } catch (err) {
                 added.forEach((el) => el.remove());
                 input.value = "";
@@ -268,180 +772,180 @@
 
     /* ---------------------------------------------------------------------
        Baris video contoh layanan
-       --------------------------------------------------------------------- */
-    const videoRows = $("[data-video-rows]");
-    const addVideoBtn = $("[data-add-video]");
-    if (videoRows && addVideoBtn) {
-        const MAX_VIDEO_ROWS = 6;
-
-        const wireRemove = (row) => {
-            if (!row || row.querySelector("[data-remove-video]")) return;
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "icon-btn icon-btn--danger";
-            btn.setAttribute("data-remove-video", "");
-            btn.setAttribute("aria-label", "Hapus baris video");
-            btn.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-            row.appendChild(btn);
-        };
-
-        addVideoBtn.addEventListener("click", () => {
-            if (videoRows.children.length >= MAX_VIDEO_ROWS) return;
-            const row = document.createElement("div");
-            row.className = "video-row";
-            row.setAttribute("data-video-row", "");
-            row.innerHTML =
-                '<input type="text" name="new_video_url[]" placeholder="https://youtube.com/watch?v=... atau https://.../video.mp4" maxlength="500">' +
-                '<input type="text" name="new_video_caption[]" placeholder="Keterangan video (opsional)" maxlength="160">';
-            wireRemove(row);
-            videoRows.appendChild(row);
-            const first = row.querySelector("input");
-            if (first) first.focus();
-        });
-
-        videoRows.addEventListener("click", (event) => {
-            const btn = event.target.closest("[data-remove-video]");
-            if (!btn) return;
-            const row = btn.closest("[data-video-row]");
-            if (row && videoRows.children.length > 1) row.remove();
-        });
-    }
-
-    /* ---------------------------------------------------------------------
-       Tab pengaturan
-       --------------------------------------------------------------------- */
-    const tabsRoot = $("[data-tabs]");
-    if (tabsRoot) {
-        const buttons = $$("[data-tab-target]", tabsRoot);
-        const panels = $$("[data-tab-panel]", tabsRoot);
-        const hiddenInput = $("[data-tab-input]", tabsRoot);
-
-        const activateTab = (name, focusPanel = false) => {
-            const target = panels.find((panel) => panel.dataset.tabPanel === name) ? name : panels[0]?.dataset.tabPanel;
-            if (!target) return;
-
-            buttons.forEach((button) => {
-                const on = button.dataset.tabTarget === target;
-                button.classList.toggle("is-active", on);
-                button.setAttribute("aria-selected", on ? "true" : "false");
-                button.tabIndex = on ? 0 : -1;
-            });
-
-            panels.forEach((panel) => {
-                const on = panel.dataset.tabPanel === target;
-                panel.hidden = !on;
-                panel.classList.toggle("is-active", on);
-                if (on && focusPanel) {
-                    panel.scrollIntoView({ behavior: "smooth", block: "start" });
-                }
-            });
-
-            if (hiddenInput) hiddenInput.value = target;
-            try {
-                window.history.replaceState(null, "", `#${target}`);
-            } catch {}
-        };
-
-        buttons.forEach((button, index) => {
-            button.addEventListener("click", () => activateTab(button.dataset.tabTarget));
-            button.addEventListener("keydown", (event) => {
-                if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-                event.preventDefault();
-                const direction = event.key === "ArrowRight" ? 1 : -1;
-                const next = buttons[(index + direction + buttons.length) % buttons.length];
-                next.focus();
-                activateTab(next.dataset.tabTarget);
-            });
-        });
-
-        const initial = tabsRoot.dataset.initialTab || panels[0]?.dataset.tabPanel;
-        activateTab(initial);
-    }
-
-    /* ---------------------------------------------------------------------
-       Pemilih warna: tampilkan kode HEX
-       --------------------------------------------------------------------- */
-    $$("[data-color-input]").forEach((input) => {
-        const wrapper = input.closest(".color-field");
-        const output = wrapper ? $("[data-color-value]", wrapper) : null;
-        if (!output) return;
-
-        const sync = () => {
-            output.textContent = (input.value || "").toUpperCase();
-        };
-        input.addEventListener("input", sync);
-        sync();
-    });
-
-    /* ---------------------------------------------------------------------
-       Tampilkan / sembunyikan password
-       --------------------------------------------------------------------- */
-    $$("[data-password-toggle]").forEach((button) => {
-        const target = document.getElementById(button.dataset.passwordTarget || "");
-        if (!target) return;
-
-        button.addEventListener("click", () => {
-            const show = target.type === "password";
-            target.type = show ? "text" : "password";
-            button.classList.toggle("is-visible", show);
-            button.setAttribute("aria-label", show ? "Sembunyikan password" : "Tampilkan password");
-            target.focus({ preventScroll: true });
-        });
-    });
-
-    /* ---------------------------------------------------------------------
-       Mode terang / gelap
-       --------------------------------------------------------------------- */
-    const dict = window.MONZA_I18N || {};
-    const t = (text) => dict[text] || text;
-    const themeToggle = $("#themeToggle");
-
-    const syncThemeToggle = () => {
-        if (!themeToggle) return;
-        const dark = document.documentElement.getAttribute("data-theme") === "dark";
-        const label = dark ? t("Mode terang") : t("Mode gelap");
-        themeToggle.setAttribute("aria-label", label);
-        themeToggle.setAttribute("title", label);
-    };
-
-    if (themeToggle) {
-        themeToggle.addEventListener("click", () => {
-            const dark = document.documentElement.getAttribute("data-theme") === "dark";
-            const next = dark ? "light" : "dark";
-            document.documentElement.setAttribute("data-theme", next);
-            try {
-                window.localStorage.setItem("monza-admin-theme", next);
-            } catch {}
-            syncThemeToggle();
-        });
-        syncThemeToggle();
-    }
-
-    /* ---------------------------------------------------------------------
-       Terjemahan teks panel admin ke bahasa Inggris (mode EN)
-       --------------------------------------------------------------------- */
-    if (window.MONZA_LOCALE === "en" && Object.keys(dict).length > 0) {
-        const skipTags = new Set(["SCRIPT", "STYLE", "CODE", "PRE", "TEXTAREA", "INPUT", "SELECT", "OPTION"]);
-        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-            acceptNode(node) {
-                if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
-                const parent = node.parentElement;
-                if (!parent || skipTags.has(parent.tagName) || parent.closest("[data-no-translate]")) {
-                    return NodeFilter.FILTER_REJECT;
-                }
-                return NodeFilter.FILTER_ACCEPT;
-            },
-        });
-        const textNodes = [];
-        while (walker.nextNode()) textNodes.push(walker.currentNode);
-
-        textNodes.forEach((node) => {
-            const match = node.nodeValue.match(/^(\s*)([\s\S]*?)(\s*)$/);
-            if (!match) return;
-            const key = match[2];
-            if (Object.prototype.hasOwnProperty.call(dict, key)) {
-                node.nodeValue = match[1] + dict[key] + match[3];
-            }
-        });
-    }
-})();
+       --------------------------------------------------------------------- */
+    const videoRows = $("[data-video-rows]");
+    const addVideoBtn = $("[data-add-video]");
+    if (videoRows && addVideoBtn) {
+        const MAX_VIDEO_ROWS = 6;
+
+        const wireRemove = (row) => {
+            if (!row || row.querySelector("[data-remove-video]")) return;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "icon-btn icon-btn--danger";
+            btn.setAttribute("data-remove-video", "");
+            btn.setAttribute("aria-label", "Hapus baris video");
+            btn.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+            row.appendChild(btn);
+        };
+
+        addVideoBtn.addEventListener("click", () => {
+            if (videoRows.children.length >= MAX_VIDEO_ROWS) return;
+            const row = document.createElement("div");
+            row.className = "video-row";
+            row.setAttribute("data-video-row", "");
+            row.innerHTML =
+                '<input type="text" name="new_video_url[]" placeholder="https://youtube.com/watch?v=... atau https://.../video.mp4" maxlength="500">' +
+                '<input type="text" name="new_video_caption[]" placeholder="Keterangan video (opsional)" maxlength="160">';
+            wireRemove(row);
+            videoRows.appendChild(row);
+            const first = row.querySelector("input");
+            if (first) first.focus();
+        });
+
+        videoRows.addEventListener("click", (event) => {
+            const btn = event.target.closest("[data-remove-video]");
+            if (!btn) return;
+            const row = btn.closest("[data-video-row]");
+            if (row && videoRows.children.length > 1) row.remove();
+        });
+    }
+
+    /* ---------------------------------------------------------------------
+       Tab pengaturan
+       --------------------------------------------------------------------- */
+    const tabsRoot = $("[data-tabs]");
+    if (tabsRoot) {
+        const buttons = $$("[data-tab-target]", tabsRoot);
+        const panels = $$("[data-tab-panel]", tabsRoot);
+        const hiddenInput = $("[data-tab-input]", tabsRoot);
+
+        const activateTab = (name, focusPanel = false) => {
+            const target = panels.find((panel) => panel.dataset.tabPanel === name) ? name : panels[0]?.dataset.tabPanel;
+            if (!target) return;
+
+            buttons.forEach((button) => {
+                const on = button.dataset.tabTarget === target;
+                button.classList.toggle("is-active", on);
+                button.setAttribute("aria-selected", on ? "true" : "false");
+                button.tabIndex = on ? 0 : -1;
+            });
+
+            panels.forEach((panel) => {
+                const on = panel.dataset.tabPanel === target;
+                panel.hidden = !on;
+                panel.classList.toggle("is-active", on);
+                if (on && focusPanel) {
+                    panel.scrollIntoView({ behavior: "smooth", block: "start" });
+                }
+            });
+
+            if (hiddenInput) hiddenInput.value = target;
+            try {
+                window.history.replaceState(null, "", `#${target}`);
+            } catch {}
+        };
+
+        buttons.forEach((button, index) => {
+            button.addEventListener("click", () => activateTab(button.dataset.tabTarget));
+            button.addEventListener("keydown", (event) => {
+                if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+                event.preventDefault();
+                const direction = event.key === "ArrowRight" ? 1 : -1;
+                const next = buttons[(index + direction + buttons.length) % buttons.length];
+                next.focus();
+                activateTab(next.dataset.tabTarget);
+            });
+        });
+
+        const initial = tabsRoot.dataset.initialTab || panels[0]?.dataset.tabPanel;
+        activateTab(initial);
+    }
+
+    /* ---------------------------------------------------------------------
+       Pemilih warna: tampilkan kode HEX
+       --------------------------------------------------------------------- */
+    $$("[data-color-input]").forEach((input) => {
+        const wrapper = input.closest(".color-field");
+        const output = wrapper ? $("[data-color-value]", wrapper) : null;
+        if (!output) return;
+
+        const sync = () => {
+            output.textContent = (input.value || "").toUpperCase();
+        };
+        input.addEventListener("input", sync);
+        sync();
+    });
+
+    /* ---------------------------------------------------------------------
+       Tampilkan / sembunyikan password
+       --------------------------------------------------------------------- */
+    $$("[data-password-toggle]").forEach((button) => {
+        const target = document.getElementById(button.dataset.passwordTarget || "");
+        if (!target) return;
+
+        button.addEventListener("click", () => {
+            const show = target.type === "password";
+            target.type = show ? "text" : "password";
+            button.classList.toggle("is-visible", show);
+            button.setAttribute("aria-label", show ? "Sembunyikan password" : "Tampilkan password");
+            target.focus({ preventScroll: true });
+        });
+    });
+
+    /* ---------------------------------------------------------------------
+       Mode terang / gelap
+       --------------------------------------------------------------------- */
+    const dict = window.MONZA_I18N || {};
+    const t = (text) => dict[text] || text;
+    const themeToggle = $("#themeToggle");
+
+    const syncThemeToggle = () => {
+        if (!themeToggle) return;
+        const dark = document.documentElement.getAttribute("data-theme") === "dark";
+        const label = dark ? t("Mode terang") : t("Mode gelap");
+        themeToggle.setAttribute("aria-label", label);
+        themeToggle.setAttribute("title", label);
+    };
+
+    if (themeToggle) {
+        themeToggle.addEventListener("click", () => {
+            const dark = document.documentElement.getAttribute("data-theme") === "dark";
+            const next = dark ? "light" : "dark";
+            document.documentElement.setAttribute("data-theme", next);
+            try {
+                window.localStorage.setItem("monza-admin-theme", next);
+            } catch {}
+            syncThemeToggle();
+        });
+        syncThemeToggle();
+    }
+
+    /* ---------------------------------------------------------------------
+       Terjemahan teks panel admin ke bahasa Inggris (mode EN)
+       --------------------------------------------------------------------- */
+    if (window.MONZA_LOCALE === "en" && Object.keys(dict).length > 0) {
+        const skipTags = new Set(["SCRIPT", "STYLE", "CODE", "PRE", "TEXTAREA", "INPUT", "SELECT", "OPTION"]);
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+            acceptNode(node) {
+                if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+                const parent = node.parentElement;
+                if (!parent || skipTags.has(parent.tagName) || parent.closest("[data-no-translate]")) {
+                    return NodeFilter.FILTER_REJECT;
+                }
+                return NodeFilter.FILTER_ACCEPT;
+            },
+        });
+        const textNodes = [];
+        while (walker.nextNode()) textNodes.push(walker.currentNode);
+
+        textNodes.forEach((node) => {
+            const match = node.nodeValue.match(/^(\s*)([\s\S]*?)(\s*)$/);
+            if (!match) return;
+            const key = match[2];
+            if (Object.prototype.hasOwnProperty.call(dict, key)) {
+                node.nodeValue = match[1] + dict[key] + match[3];
+            }
+        });
+    }
+})();

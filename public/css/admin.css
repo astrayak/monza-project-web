@@ -3298,3 +3298,377 @@ html[data-theme="dark"] .toast--error {
         padding: 11px 12px;
     }
 }
+
+/* --------------------------------------------------------------------------
+   Form lebih ringkas: kurangi tinggi & jarak agar tidak perlu scroll jauh
+   -------------------------------------------------------------------------- */
+.admin-content {
+    padding: 20px 26px 30px;
+}
+.page-intro {
+    margin-bottom: 12px;
+    font-size: 0.82rem;
+    line-height: 1.55;
+}
+.form-layout {
+    gap: 16px;
+}
+.form-main {
+    gap: 16px;
+}
+.form-side-sticky {
+    gap: 12px;
+}
+.form-main .acard-head {
+    padding: 13px 18px 10px;
+}
+.form-main .acard-head h2 {
+    font-size: 1.02rem;
+}
+.form-main .acard-head p {
+    margin-top: 2px;
+    font-size: 0.75rem;
+    line-height: 1.45;
+}
+.form-main .acard-body {
+    padding: 14px 18px 16px;
+}
+.form-side .acard-head {
+    padding: 13px 16px 10px;
+}
+.form-side .acard-body {
+    padding: 14px 16px 16px;
+}
+.afield {
+    margin-bottom: 12px;
+}
+.afield-row {
+    gap: 12px;
+    margin-bottom: 12px;
+}
+.afield label,
+.afield-label {
+    margin-bottom: 5px;
+    font-size: 0.76rem;
+}
+.afield input[type="text"],
+.afield input[type="email"],
+.afield input[type="url"],
+.afield input[type="password"],
+.afield input[type="number"],
+.afield select,
+.afield textarea {
+    padding: 8px 11px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+}
+.afield textarea {
+    min-height: 60px;
+}
+.ahint {
+    margin-top: 4px;
+    font-size: 0.7rem;
+    line-height: 1.45;
+}
+.atable th,
+.atable td {
+    padding-top: 9px;
+    padding-bottom: 9px;
+}
+
+/* Blok bahasa Inggris bisa dilipat */
+details.en-block {
+    padding: 0;
+    border-radius: 12px;
+    margin-top: 14px;
+}
+details.en-block > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 13px;
+    margin: 0;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+details.en-block > summary::-webkit-details-marker {
+    display: none;
+}
+details.en-block[open] > summary {
+    border-bottom: 1px dashed var(--a-line);
+}
+details.en-block > .afield,
+details.en-block > .ahint {
+    margin-left: 13px;
+    margin-right: 13px;
+}
+details.en-block > .afield:first-of-type {
+    margin-top: 11px;
+}
+details.en-block > .ahint:last-child {
+    padding-bottom: 9px;
+}
+.en-block-hint {
+    margin-left: auto;
+    color: var(--a-muted);
+    font-size: 0.66rem;
+    font-weight: 500;
+}
+
+/* Grid unggah contoh layanan */
+.media-upload-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+}
+.media-upload-card {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    padding: 10px 11px 11px;
+    border: 1px solid var(--a-line);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--a-navy) 2%, var(--a-paper));
+    min-width: 0;
+}
+.media-upload-card label {
+    margin: 0;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--a-ink);
+}
+.media-upload-card input[type="file"] {
+    max-width: 100%;
+    font-size: 0.73rem;
+}
+.media-upload-card input[type="text"] {
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid var(--a-line);
+    border-radius: 9px;
+    background: var(--a-paper);
+    color: var(--a-ink);
+    font-family: var(--a-font-body);
+    font-size: 0.78rem;
+}
+.media-link-details {
+    grid-column: 1 / -1;
+    padding: 8px 12px;
+    border: 1px dashed var(--a-line);
+    border-radius: 12px;
+}
+.media-link-details > summary {
+    cursor: pointer;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--a-ink);
+}
+.media-link-details[open] > summary {
+    margin-bottom: 8px;
+}
+.media-link-details .video-rows {
+    margin-bottom: 8px;
+}
+.media-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+}
+.media-item {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 10px;
+    padding: 8px;
+    border-radius: 12px;
+}
+.media-item-thumb {
+    width: 72px;
+    height: 54px;
+    border-radius: 8px;
+}
+.media-item-fields .afield-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+/* --------------------------------------------------------------------------
+   Modal editor media (potong gambar & video)
+   -------------------------------------------------------------------------- */
+body.mmed-open {
+    overflow: hidden;
+}
+.mmed {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: grid;
+    place-items: center;
+    padding: 14px;
+}
+.mmed[hidden] {
+    display: none;
+}
+.mmed-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(4, 5, 30, 0.64);
+    backdrop-filter: blur(3px);
+}
+.mmed-box {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: min(680px, 100%);
+    max-height: calc(100vh - 24px);
+    background: var(--a-paper);
+    border: 1px solid var(--a-line);
+    border-radius: 18px;
+    box-shadow: 0 30px 70px -24px rgba(4, 5, 30, 0.55);
+    overflow: hidden;
+}
+.mmed-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--a-line-soft);
+}
+.mmed-head h3 {
+    font-family: var(--a-font-display);
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--a-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.mmed-x {
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    padding: 2px 7px;
+    color: var(--a-muted);
+    font-size: 1.35rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.mmed-x:hover {
+    background: rgba(7, 7, 47, 0.07);
+    color: var(--a-ink);
+}
+.mmed-body {
+    display: grid;
+    gap: 10px;
+    justify-items: center;
+    padding: 13px 16px;
+    overflow: auto;
+}
+.mmed-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 11px 16px;
+    border-top: 1px solid var(--a-line-soft);
+}
+.mmed-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+}
+.mmed-chip {
+    padding: 5px 11px;
+    border: 1px solid var(--a-line);
+    border-radius: 999px;
+    background: var(--a-paper);
+    color: var(--a-ink);
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.mmed-chip.is-active {
+    background: var(--a-navy);
+    border-color: var(--a-navy);
+    color: var(--a-accent);
+}
+.mmed-stage {
+    display: grid;
+    place-items: center;
+    max-width: 100%;
+}
+.mmed-canvas {
+    display: block;
+    max-width: 100%;
+    border-radius: 10px;
+    background: #0b0b2e;
+    touch-action: none;
+    cursor: grab;
+}
+.mmed-canvas:active {
+    cursor: grabbing;
+}
+.mmed-zoom {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: min(420px, 100%);
+    color: var(--a-ink);
+    font-size: 0.73rem;
+    font-weight: 600;
+}
+.mmed-zoom input[type="range"] {
+    flex: 1;
+    accent-color: var(--a-navy);
+}
+.mmed-hint {
+    margin: 0;
+    text-align: center;
+    color: var(--a-muted);
+    font-size: 0.72rem;
+    line-height: 1.45;
+}
+.mmed-video {
+    width: 100%;
+    max-height: 290px;
+    border-radius: 12px;
+    background: #05051c;
+}
+.mmed-trim {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+}
+.mmed-trim label {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    color: var(--a-ink);
+    font-size: 0.74rem;
+    font-weight: 600;
+}
+.mmed-trim label span {
+    display: flex;
+    justify-content: space-between;
+}
+.mmed-trim input[type="range"] {
+    width: 100%;
+    accent-color: var(--a-navy);
+}
+@media (max-width: 760px) {
+    .media-upload-grid {
+        grid-template-columns: 1fr;
+    }
+    .media-list {
+        grid-template-columns: 1fr;
+    }
+    .mmed-body {
+        padding: 12px;
+    }
+    .mmed-foot .abtn {
+        flex: 1 1 auto;
+    }
+}

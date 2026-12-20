@@ -3,9 +3,10 @@
     $darkPreview = ! empty($dark);
     $removeName = $removeName ?? 'remove_'.$name;
     $inputId = $name.'_input';
+    $cropAspect = $aspect ?? 'asli';
 @endphp
 
-<div class="image-field" data-image-field>
+<div class="image-field" data-image-field data-crop-aspect="{{ $cropAspect }}">
     <div class="image-preview {{ $darkPreview ? 'image-preview--dark' : '' }} {{ $currentImage === '' ? 'image-preview--empty' : '' }}" data-image-preview>
         @if($currentImage !== '')
             <img src="{{ media_url($currentImage) }}" alt="Pratinjau {{ strtolower($label) }}">

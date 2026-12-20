@@ -48,8 +48,8 @@
                         @error('quote')<p class="afield-error">{{ $message }}</p>@enderror
                     </div>
 
-                    <div class="en-block">
-                        <p class="en-block-title">English version <span class="en-tag">EN</span></p>
+                    <details class="en-block">
+                        <summary class="en-block-title">English version <span class="en-tag">EN</span> <span class="en-block-hint">klik untuk buka</span></summary>
                         <div class="afield">
                             <label for="role_en">Role / company (English)</label>
                             <input type="text" id="role_en" name="role_en" value="{{ old('role_en', $testimonial->role_en) }}" maxlength="150" class="@error('role_en') is-invalid @enderror">
@@ -61,7 +61,7 @@
                             @error('quote_en')<p class="afield-error">{{ $message }}</p>@enderror
                         </div>
                         <p class="ahint">Kosongkan untuk memakai teks bahasa Indonesia.</p>
-                    </div>
+                    </details>
 
                     <div class="afield afield--narrow">
                         <label for="rating">Rating <span class="req">*</span></label>
@@ -112,7 +112,8 @@
                             'name' => 'avatar',
                             'label' => 'Foto klien',
                             'value' => $testimonial->avatar,
-                            'hint' => 'JPG, PNG, atau WebP. Maks 2 MB. Rasio persegi (1:1) disarankan.',
+                            'aspect' => '1:1',
+                            'hint' => 'JPG, PNG, atau WebP. Maks 2 MB. Bisa dipotong persegi (1:1) atau rasio lain.',
                         ])
                     </div>
                 </section>

@@ -40,8 +40,8 @@
                         @error('description')<p class="afield-error">{{ $message }}</p>@enderror
                     </div>
 
-                    <div class="en-block">
-                        <p class="en-block-title">English version <span class="en-tag">EN</span></p>
+                    <details class="en-block">
+                        <summary class="en-block-title">English version <span class="en-tag">EN</span> <span class="en-block-hint">klik untuk buka</span></summary>
                         <div class="afield">
                             <label for="title_en">Step title (English)</label>
                             <input type="text" id="title_en" name="title_en" value="{{ old('title_en', $step->title_en) }}" maxlength="120" class="@error('title_en') is-invalid @enderror">
@@ -53,7 +53,7 @@
                             @error('description_en')<p class="afield-error">{{ $message }}</p>@enderror
                         </div>
                         <p class="ahint">Kosongkan untuk memakai teks bahasa Indonesia.</p>
-                    </div>
+                    </details>
                 </div>
             </section>
         </div>

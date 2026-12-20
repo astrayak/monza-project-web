@@ -42,15 +42,15 @@
                         </div>
                     </div>
 
-                    <div class="en-block">
-                        <p class="en-block-title">English version <span class="en-tag">EN</span></p>
+                    <details class="en-block">
+                        <summary class="en-block-title">English version <span class="en-tag">EN</span> <span class="en-block-hint">klik untuk buka</span></summary>
                         <div class="afield">
                             <label for="label_en">Label (English)</label>
                             <input type="text" id="label_en" name="label_en" value="{{ old('label_en', $stat->label_en) }}" maxlength="80" class="@error('label_en') is-invalid @enderror">
                             @error('label_en')<p class="afield-error">{{ $message }}</p>@enderror
                         </div>
                         <p class="ahint">Kosongkan untuk memakai teks bahasa Indonesia.</p>
-                    </div>
+                    </details>
                 </div>
             </section>
         </div>

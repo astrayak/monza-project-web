@@ -9,7 +9,7 @@
 
 @section('content')
     <div class="page-intro">
-        <p>Catatan kapan admin masuk (login), keluar (logout), atau sesi berakhir karena tidak aktif. Sesi dianggap tidak aktif setelah <strong>{{ (int) config('admin.idle_minutes', 30) }} menit</strong> tanpa aktivitas.</p>
+        <p>Catatan kapan admin masuk (login), keluar (logout), atau sesi berakhir karena tidak aktif. Sesi dianggap tidak aktif setelah <strong>{{ (int) config('admin.idle_minutes', 30) }} menit</strong> tanpa aktivitas. Perangkat diambil dari info browser yang dipakai saat itu.</p>
     </div>
 
     <div class="acard">
@@ -27,6 +27,8 @@
                             <th>Waktu</th>
                             <th>Aktivitas</th>
                             <th>Admin</th>
+                            <th>Perangkat</th>
+                            <th>Jam tidak aktif / keluar</th>
                             <th>Alamat IP</th>
                         </tr>
                     </thead>
@@ -44,6 +46,25 @@
                                         <strong>{{ $log->admin_name ?: '—' }}</strong>
                                         <small>{{ $log->admin_email }}</small>
                                     </span>
+                                </td>
+                                <td>
+                                    @if($log->device)
+                                        <span class="cell-text"><strong>{{ $log->device }}</strong></span>
+                                    @else
+                                        <span class="cell-quote">—</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if(in_array($log->action, ['logout', 'idle'], true))
+                                        <span class="cell-text">
+                                            <strong>{{ $log->created_at?->format('H:i:s') }}</strong>
+                                            @if(isset($sessions[$log->id]))
+                                                <small>Sesi aktif {{ $sessions[$log->id]['minutes'] }} menit</small>
+                                            @endif
+                                        </span>
+                                    @else
+                                        <span class="cell-quote">—</span>
+                                    @endif
                                 </td>
                                 <td><span class="cell-quote">{{ $log->ip ?: '—' }}</span></td>
                             </tr>

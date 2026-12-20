@@ -63,7 +63,7 @@
 
                     <div class="afield">
                         <label for="description">Deskripsi lengkap <span class="opt">opsional</span></label>
-                        <textarea id="description" name="description" rows="4" maxlength="5000" placeholder="Jelaskan apa yang dikerjakan dan untuk siapa layanan ini." class="@error('description') is-invalid @enderror">{{ old('description', $service->description) }}</textarea>
+                        <textarea id="description" name="description" rows="3" maxlength="5000" placeholder="Jelaskan apa yang dikerjakan dan untuk siapa layanan ini." class="@error('description') is-invalid @enderror">{{ old('description', $service->description) }}</textarea>
                         @error('description')<p class="afield-error">{{ $message }}</p>@enderror
                     </div>
 
@@ -74,8 +74,8 @@
                         @error('features')<p class="afield-error">{{ $message }}</p>@enderror
                     </div>
 
-                    <div class="en-block">
-                        <p class="en-block-title">English version <span class="en-tag">EN</span></p>
+                    <details class="en-block">
+                        <summary class="en-block-title">English version <span class="en-tag">EN</span> <span class="en-block-hint">klik untuk buka</span></summary>
                         <div class="afield">
                             <label for="title_en">Service name (English)</label>
                             <input type="text" id="title_en" name="title_en" value="{{ old('title_en', $service->title_en) }}" maxlength="120" placeholder="e.g. Brand Identity & Strategy" class="@error('title_en') is-invalid @enderror">
@@ -93,7 +93,7 @@
                         </div>
                         <div class="afield">
                             <label for="description_en">Full description (English) <span class="opt">optional</span></label>
-                            <textarea id="description_en" name="description_en" rows="4" maxlength="5000" class="@error('description_en') is-invalid @enderror">{{ old('description_en', $service->description_en) }}</textarea>
+                            <textarea id="description_en" name="description_en" rows="3" maxlength="5000" class="@error('description_en') is-invalid @enderror">{{ old('description_en', $service->description_en) }}</textarea>
                             @error('description_en')<p class="afield-error">{{ $message }}</p>@enderror
                         </div>
                         <div class="afield">
@@ -102,7 +102,7 @@
                             @error('features_en')<p class="afield-error">{{ $message }}</p>@enderror
                         </div>
                         <p class="ahint">Kosongkan untuk memakai teks bahasa Indonesia.</p>
-                    </div>
+                    </details>
                 </div>
             </section>
 
@@ -153,55 +153,41 @@
                         <p class="ahint">Belum ada contoh. Tambahkan foto atau tautan video di bawah.</p>
                     @endif
 
-                    <div class="afield">
-                        <label for="media_images">Tambah contoh foto <span class="opt">bisa pilih beberapa</span></label>
-                        <input type="file" id="media_images" name="media_images[]" accept="image/jpeg,image/png,image/webp" multiple>
-                        <p class="ahint">JPG, PNG, atau WebP, maks 6 MB per foto. Maksimal 8 foto sekaligus.</p>
-                        @error('media_images.*')<p class="afield-error">{{ $message }}</p>@enderror
-                    </div>
-
-                    <div class="afield">
-                        <label for="new_image_caption">Keterangan untuk foto baru <span class="opt">opsional</span></label>
-                        <input type="text" id="new_image_caption" name="new_image_caption" value="{{ old('new_image_caption') }}" maxlength="160" placeholder="Berlaku untuk semua foto yang diunggah sekarang">
-                    </div>
-
-                    <div class="afield">
-                        <label for="new_video_files">Unggah video MP4 / WebM <span class="opt">opsional · maks 200 MB per file</span></label>
-                        <input type="file" id="new_video_files" name="new_video_files[]" accept="video/mp4,video/webm,.mp4,.webm" multiple data-direct-upload data-kind="video" data-target="new_video_paths" data-sign-url="{{ route('admin.media.sign') }}">
-                        <div class="ahint" data-direct-upload-list></div>
-                        <p class="ahint">File dikirim langsung ke penyimpanan Supabase, jadi video besar tetap bisa diunggah lewat panel admin.</p>
-                        @error('new_video_files.*')<p class="afield-error">{{ $message }}</p>@enderror
-                    </div>
-
-                    <div class="afield">
-                        <label for="new_video_upload_caption">Keterangan video baru <span class="opt">opsional</span></label>
-                        <input type="text" id="new_video_upload_caption" name="new_video_upload_caption" value="{{ old('new_video_upload_caption') }}" maxlength="160" placeholder="Berlaku untuk semua video yang diunggah sekarang">
-                    </div>
-
-                    <div class="afield">
-                        <label for="new_audio_files">Unggah audio MP3 / M4A / WAV <span class="opt">opsional · maks 30 MB per file</span></label>
-                        <input type="file" id="new_audio_files" name="new_audio_files[]" accept="audio/mpeg,audio/mp4,audio/wav,.mp3,.m4a,.wav" multiple data-direct-upload data-kind="audio" data-target="new_audio_paths" data-sign-url="{{ route('admin.media.sign') }}">
-                        <div class="ahint" data-direct-upload-list></div>
-                        <p class="ahint">Musik atau suara contoh. Diputar lewat pemutar audio di modal “Lihat contoh”.</p>
-                        @error('new_audio_files.*')<p class="afield-error">{{ $message }}</p>@enderror
-                    </div>
-
-                    <div class="afield">
-                        <label for="new_audio_upload_caption">Keterangan audio baru <span class="opt">opsional</span></label>
-                        <input type="text" id="new_audio_upload_caption" name="new_audio_upload_caption" value="{{ old('new_audio_upload_caption') }}" maxlength="160" placeholder="Berlaku untuk semua audio yang diunggah sekarang">
-                    </div>
-
-                    <div class="afield">
-                        <label>Contoh video <span class="opt">opsional</span></label>
-                        <div class="video-rows" data-video-rows>
-                            <div class="video-row" data-video-row>
-                                <input type="text" name="new_video_url[]" placeholder="https://youtube.com/watch?v=... atau https://.../video.mp4" maxlength="500">
-                                <input type="text" name="new_video_caption[]" placeholder="Keterangan video (opsional)" maxlength="160">
-                            </div>
+                    <div class="media-upload-grid">
+                        <div class="media-upload-card">
+                            <label for="media_images">Foto contoh <span class="opt">maks 8 · 6 MB/foto</span></label>
+                            <input type="file" id="media_images" name="media_images[]" accept="image/jpeg,image/png,image/webp" multiple data-crop-multiple data-crop-aspect="16:9">
+                            <input type="text" id="new_image_caption" name="new_image_caption" value="{{ old('new_image_caption') }}" maxlength="160" placeholder="Keterangan foto baru (opsional)">
+                            @error('media_images.*')<p class="afield-error">{{ $message }}</p>@enderror
                         </div>
-                        <button type="button" class="abtn abtn-ghost abtn-sm" data-add-video>{!! icon_svg('plus') !!} Tambah baris video</button>
-                        <p class="ahint">Bisa YouTube, Vimeo, atau tautan file video MP4/WebM. Maksimal 6 video baru.</p>
-                        @error('new_video_url.*')<p class="afield-error">{{ $message }}</p>@enderror
+
+                        <div class="media-upload-card">
+                            <label for="new_video_files">Video MP4 / WebM <span class="opt">maks 200 MB</span></label>
+                            <input type="file" id="new_video_files" name="new_video_files[]" accept="video/mp4,video/webm,.mp4,.webm" multiple data-direct-upload data-kind="video" data-target="new_video_paths" data-sign-url="{{ route('admin.media.sign') }}">
+                            <div class="ahint" data-direct-upload-list></div>
+                            <input type="text" id="new_video_upload_caption" name="new_video_upload_caption" value="{{ old('new_video_upload_caption') }}" maxlength="160" placeholder="Keterangan video baru (opsional)">
+                            @error('new_video_files.*')<p class="afield-error">{{ $message }}</p>@enderror
+                        </div>
+
+                        <div class="media-upload-card">
+                            <label for="new_audio_files">Audio MP3 / M4A / WAV <span class="opt">maks 30 MB</span></label>
+                            <input type="file" id="new_audio_files" name="new_audio_files[]" accept="audio/mpeg,audio/mp4,audio/wav,.mp3,.m4a,.wav" multiple data-direct-upload data-kind="audio" data-target="new_audio_paths" data-sign-url="{{ route('admin.media.sign') }}">
+                            <div class="ahint" data-direct-upload-list></div>
+                            <input type="text" id="new_audio_upload_caption" name="new_audio_upload_caption" value="{{ old('new_audio_upload_caption') }}" maxlength="160" placeholder="Keterangan audio baru (opsional)">
+                            @error('new_audio_files.*')<p class="afield-error">{{ $message }}</p>@enderror
+                        </div>
+
+                        <details class="media-link-details">
+                            <summary>Tambah contoh lewat tautan video (YouTube / Vimeo / MP4)</summary>
+                            <div class="video-rows" data-video-rows>
+                                <div class="video-row" data-video-row>
+                                    <input type="text" name="new_video_url[]" placeholder="https://youtube.com/watch?v=... atau https://.../video.mp4" maxlength="500">
+                                    <input type="text" name="new_video_caption[]" placeholder="Keterangan video (opsional)" maxlength="160">
+                                </div>
+                            </div>
+                            <button type="button" class="abtn abtn-ghost abtn-sm" data-add-video>{!! icon_svg('plus') !!} Tambah baris video</button>
+                            @error('new_video_url.*')<p class="afield-error">{{ $message }}</p>@enderror
+                        </details>
                     </div>
                 </div>
             </section>
@@ -243,7 +229,8 @@
                             'name' => 'image',
                             'label' => 'Gambar layanan',
                             'value' => $service->image,
-                            'hint' => 'JPG, PNG, atau WebP. Maks 4 MB. Rasio 16:9 disarankan.',
+                            'hint' => 'JPG, PNG, atau WebP. Maks 4 MB. Bisa dipotong dengan rasio 16:9, 9:16, dan lainnya.',
+                            'aspect' => '16:9',
                         ])
                     </div>
                 </section>

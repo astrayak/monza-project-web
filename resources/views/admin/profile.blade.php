@@ -49,7 +49,8 @@
                             'name' => 'avatar',
                             'label' => 'Foto profil',
                             'value' => $admin->avatar ?? '',
-                            'hint' => 'JPG, PNG, atau WebP. Maksimal 4 MB. Disarankan foto persegi.',
+                            'aspect' => '1:1',
+                            'hint' => 'JPG, PNG, atau WebP. Maksimal 4 MB. Bisa dipotong persegi (1:1).',
                             'removeName' => 'remove_avatar',
                         ])
                     </div>

@@ -48,7 +48,7 @@ class AuthController extends Controller
 
         RateLimiter::clear($key);
         $request->session()->regenerate();
-        ActivityLog::record(Auth::guard('admin')->user(), 'login', $request->ip());
+        ActivityLog::record(Auth::guard('admin')->user(), 'login', $request->ip(), $request->userAgent());
 
         return redirect()->intended(route('admin.dashboard'));
     }
@@ -58,7 +58,7 @@ class AuthController extends Controller
         $admin = Auth::guard('admin')->user();
 
         if ($admin) {
-            ActivityLog::record($admin, 'logout', $request->ip());
+            ActivityLog::record($admin, 'logout', $request->ip(), $request->userAgent());
         }
 
         Auth::guard('admin')->logout();

@@ -14,6 +14,7 @@ class ActivityLog extends Model
         'admin_email',
         'action',
         'ip',
+        'device',
         'created_at',
     ];
 
@@ -24,11 +25,13 @@ class ActivityLog extends Model
         ];
     }
 
-    public static function record(?Admin $admin, string $action, ?string $ip = null): void
+    public static function record(?Admin $admin, string $action, ?string $ip = null, ?string $userAgent = null): void
     {
         if (! $admin) {
             return;
         }
+
+        $agent = $userAgent ?? (app()->runningInConsole() ? null : request()->userAgent());
 
         static::create([
             'admin_id' => $admin->id,
@@ -36,8 +39,48 @@ class ActivityLog extends Model
             'admin_email' => $admin->email,
             'action' => $action,
             'ip' => $ip ?? (app()->runningInConsole() ? null : request()->ip()),
+            'device' => self::deviceFromAgent($agent),
             'created_at' => now(),
         ]);
+    }
+
+    /**
+     * Ubah User-Agent menjadi keterangan perangkat yang mudah dibaca.
+     */
+    public static function deviceFromAgent(?string $agent): ?string
+    {
+        $agent = trim((string) $agent);
+
+        if ($agent === '') {
+            return null;
+        }
+
+        $browser = match (true) {
+            str_contains($agent, 'Edg/') => 'Edge',
+            str_contains($agent, 'OPR/') || str_contains($agent, 'Opera') => 'Opera',
+            str_contains($agent, 'Chrome/') || str_contains($agent, 'CriOS/') => 'Chrome',
+            str_contains($agent, 'Firefox/') || str_contains($agent, 'FxiOS/') => 'Firefox',
+            str_contains($agent, 'Safari/') => 'Safari',
+            str_contains($agent, 'curl/') => 'curl',
+            default => 'Browser lain',
+        };
+
+        $os = match (true) {
+            str_contains($agent, 'Windows') => 'Windows',
+            str_contains($agent, 'Android') => 'Android',
+            str_contains($agent, 'iPhone') || str_contains($agent, 'iPad') || str_contains($agent, 'iPod') => 'iOS',
+            str_contains($agent, 'Mac OS X') || str_contains($agent, 'Macintosh') => 'macOS',
+            str_contains($agent, 'Linux') => 'Linux',
+            default => 'Sistem lain',
+        };
+
+        $type = match (true) {
+            (bool) preg_match('/iPad|Tablet/i', $agent) => 'Tablet',
+            (bool) preg_match('/Mobile|Android|iPhone|iPod/i', $agent) => 'Ponsel',
+            default => 'Desktop',
+        };
+
+        return $browser.' · '.$os.' · '.$type;
     }
 
     public function actionLabel(): string
