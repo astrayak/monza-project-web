@@ -31,7 +31,15 @@ class ActivityLog extends Model
             return;
         }
 
-        $agent = $userAgent ?? (app()->runningInConsole() ? null : request()->userAgent());
+        $agent = $userAgent;
+
+        if ($agent === null || trim($agent) === '') {
+            if (! app()->runningInConsole()) {
+                $agent = request()->userAgent()
+                    ?: request()->header('User-Agent')
+                    ?: ($_SERVER['HTTP_USER_AGENT'] ?? null);
+            }
+        }
 
         static::create([
             'admin_id' => $admin->id,
@@ -39,7 +47,7 @@ class ActivityLog extends Model
             'admin_email' => $admin->email,
             'action' => $action,
             'ip' => $ip ?? (app()->runningInConsole() ? null : request()->ip()),
-            'device' => self::deviceFromAgent($agent),
+            'device' => self::deviceFromAgent($agent) ?? 'Perangkat tidak diketahui',
             'created_at' => now(),
         ]);
     }
@@ -53,6 +61,10 @@ class ActivityLog extends Model
 
         if ($agent === '') {
             return null;
+        }
+
+        if (str_contains($agent, 'bot') || str_contains($agent, 'Bot') || str_contains($agent, 'crawler')) {
+            return 'Bot / crawler';
         }
 
         $browser = match (true) {

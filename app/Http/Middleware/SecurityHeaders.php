@@ -33,15 +33,25 @@ class SecurityHeaders
             "img-src 'self' data: blob: https:",
             "media-src 'self' https:",
             "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com",
-            "connect-src 'self'",
+            "connect-src 'self' https://*.supabase.co",
             "object-src 'none'",
             "base-uri 'self'",
             "form-action 'self'",
             "frame-ancestors 'self'",
         ];
 
-        $adminPath = trim((string) config('admin.path', '_superadmin'), '/');
-        $isAdmin = $adminPath !== '' && ($request->is($adminPath) || $request->is($adminPath.'/*'));
+        $adminPaths = array_unique(array_filter([
+            trim((string) config('admin.path', '_syssuperadmin'), '/'),
+            '_syssuperadmin',
+        ]));
+
+        $isAdmin = false;
+        foreach ($adminPaths as $adminPath) {
+            if ($request->is($adminPath) || $request->is($adminPath.'/*')) {
+                $isAdmin = true;
+                break;
+            }
+        }
 
         if ($request->isSecure() || app()->environment('production')) {
             if ($request->isSecure()) {
