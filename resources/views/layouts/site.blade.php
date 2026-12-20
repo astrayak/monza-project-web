@@ -32,17 +32,24 @@
     $metaTitle = setting_t('meta_title', $siteName);
     $metaDescription = setting_t('meta_description', setting_t('site_tagline', ''));
     $sameAs = array_values(array_filter([setting('instagram_url'), setting('tiktok_url')]));
+    $instagramUrl = trim((string) setting('instagram_url', ''));
+    $tiktokUrl = trim((string) setting('tiktok_url', ''));
     $schema = [
         '@context' => 'https://schema.org',
-        '@type' => 'Organization',
+        '@type' => 'ProfessionalService',
         'name' => $siteName,
         'url' => url('/'),
         'description' => $metaDescription,
         'sameAs' => $sameAs,
     ];
     if ($logo !== '') { $schema['logo'] = media_url($logo); }
-    $instagramUrl = trim((string) setting('instagram_url', ''));
-    $tiktokUrl = trim((string) setting('tiktok_url', ''));
+    $schemaEmail = trim((string) setting('email', ''));
+    if ($schemaEmail !== '') { $schema['email'] = $schemaEmail; }
+    $schemaPhone = whatsapp_display();
+    if ($schemaPhone !== '') { $schema['telephone'] = $schemaPhone; }
+    $schemaLocation = trim((string) setting('location', ''));
+    if ($schemaLocation !== '') { $schema['address'] = ['@type' => 'PostalAddress', 'addressCountry' => 'ID', 'addressLocality' => $schemaLocation]; }
+    $schema['contactPoint'] = ['@type' => 'ContactPoint', 'contactType' => 'customer service', 'url' => whatsapp_url(), 'availableLanguage' => ['id', 'en']];
     $locale = app()->getLocale();
     $footerLinks = collect();
     try {
@@ -92,6 +99,10 @@
     <meta name="description" content="{{ $metaDescription }}">
     <meta name="theme-color" content="{{ $base }}">
     <meta name="robots" content="index, follow">
+    @php $googleVerification = trim((string) setting('seo_google_verification', '')); @endphp
+    @if($googleVerification !== '')
+        <meta name="google-site-verification" content="{{ $googleVerification }}">
+    @endif
     <link rel="canonical" href="{{ url()->current() }}">
 
     <meta property="og:type" content="website">
@@ -110,7 +121,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="{{ asset('css/site.css') }}?v=7">
+    <link rel="stylesheet" href="{{ asset('css/site.css') }}?v=8">
     <noscript><style>.preloader { display: none !important; }</style></noscript>
     <script>document.documentElement.classList.add('js');</script>
     <script type="application/ld+json">{!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
@@ -181,14 +192,6 @@
             <div class="preloader-crumbs" aria-hidden="true"></div>
             <div class="preloader-hud">
                 <span class="preloader-hint">{{ __('Klik di mana saja atau tekan Esc untuk melewati') }}</span>
-                <div class="preloader-hud-actions">
-                    <button type="button" class="preloader-sound" data-preloader-sound data-sound="{{ __('Suara') }}" aria-pressed="true">
-                        {!! icon_svg('bolt') !!} <span class="preloader-sound-label">{{ __('Suara') }}: ON</span>
-                    </button>
-                    <button type="button" class="preloader-skip" data-preloader-skip>
-                        {{ __('Lewati') }} {!! icon_svg('arrow-right') !!}
-                    </button>
-                </div>
             </div>
         </div>
     </div>
@@ -361,6 +364,6 @@
         {!! icon_svg('arrow-up-right') !!}
     </button>
 
-    <script src="{{ asset('js/site.js') }}?v=7" defer></script>
+    <script src="{{ asset('js/site.js') }}?v=8" defer></script>
 </body>
 </html>

@@ -177,8 +177,97 @@
         }
     });
 
-    /* ---------------------------------------------------------------------
-       Baris video contoh layanan
+        /* ---------------------------------------------------------------------
+       Unggah langsung video/audio ke Supabase Storage
+       --------------------------------------------------------------------- */
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    const csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
+
+    $$("[data-direct-upload]").forEach((input) => {
+        const kind = input.dataset.kind || "video";
+        const target = input.dataset.target || "";
+        const signUrl = input.dataset.signUrl || "";
+        const form = input.closest("form");
+        const status = input.parentElement ? $("[data-direct-upload-list]", input.parentElement) : null;
+        const maxBytes = kind === "video" ? 200 * 1024 * 1024 : 30 * 1024 * 1024;
+        const allowed = kind === "video" ? ["mp4", "webm"] : ["mp3", "m4a", "wav"];
+        if (!form || !target || !signUrl) return;
+
+        input.addEventListener("change", async () => {
+            const files = Array.from(input.files || []);
+            if (!files.length) return;
+
+            for (const file of files) {
+                const ext = (file.name.split(".").pop() || "").toLowerCase();
+                if (!allowed.includes(ext)) {
+                    window.alert(kind === "video" ? "File video harus MP4 atau WebM." : "File audio harus MP3, M4A, atau WAV.");
+                    input.value = "";
+                    return;
+                }
+                if (file.size > maxBytes) {
+                    window.alert(kind === "video" ? "Ukuran video melebihi 200 MB." : "Ukuran audio melebihi 30 MB.");
+                    input.value = "";
+                    return;
+                }
+            }
+
+            const added = [];
+            input.disabled = true;
+            if (status) status.textContent = "Mengunggah ke penyimpanan...";
+
+            try {
+                for (const file of files) {
+                    const meta = new FormData();
+                    meta.append("kind", kind);
+                    meta.append("filename", file.name);
+                    meta.append("size", String(file.size));
+
+                    const res = await fetch(signUrl, {
+                        method: "POST",
+                        headers: { "X-CSRF-TOKEN": csrfToken, "Accept": "application/json" },
+                        body: meta,
+                        credentials: "same-origin",
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) throw new Error(data.message || "Gagal menyiapkan unggahan.");
+
+                    if (!data.direct) {
+                        // Supabase belum diatur: biarkan form mengirim file seperti biasa.
+                        if (status) status.textContent = "";
+                        input.disabled = false;
+                        return;
+                    }
+
+                    const put = await fetch(data.uploadUrl, {
+                        method: "PUT",
+                        headers: { "Content-Type": file.type || "application/octet-stream" },
+                        body: file,
+                    });
+                    if (!put.ok) throw new Error("Gagal mengunggah file ke penyimpanan.");
+
+                    const hidden = document.createElement("input");
+                    hidden.type = "hidden";
+                    hidden.name = target + "[]";
+                    hidden.value = data.path;
+                    form.appendChild(hidden);
+                    added.push(hidden);
+                }
+
+                input.value = "";
+                if (status) status.textContent = files.map((f) => f.name).join(", ") + " siap disimpan.";
+            } catch (err) {
+                added.forEach((el) => el.remove());
+                input.value = "";
+                if (status) status.textContent = "";
+                window.alert(err.message || "Unggahan gagal. Coba lagi.");
+            } finally {
+                input.disabled = false;
+            }
+        });
+    });
+
+    /* ---------------------------------------------------------------------
+       Baris video contoh layanan
        --------------------------------------------------------------------- */
     const videoRows = $("[data-video-rows]");
     const addVideoBtn = $("[data-add-video]");

@@ -88,7 +88,6 @@
        Animasi muncul saat scroll
        --------------------------------------------------------------------- */
     const revealEls = $$(".reveal");
-    document.querySelectorAll(".project-card:not(.is-filtered-out) .project-open").forEach(() => {});
 
     if (reduceMotion || !("IntersectionObserver" in window)) {
         revealEls.forEach((el) => el.classList.add("is-visible"));
@@ -795,7 +794,14 @@
             }
             const item = media[index];
             if (!item) return;
-            if (item.type === "video") {
+            if (item.type === "audio") {
+                const audio = document.createElement("audio");
+                audio.src = item.src;
+                audio.controls = true;
+                audio.preload = "metadata";
+                audio.autoplay = true;
+                stage.appendChild(audio);
+            } else if (item.type === "video") {
                 const info = toEmbed(item.src);
                 if (info.type === "iframe") {
                     const frame = document.createElement("iframe");
@@ -846,10 +852,10 @@
                 btn.type = "button";
                 btn.className = "demo-thumb";
                 btn.setAttribute("aria-label", `${i + 1} / ${media.length}`);
-                if (item.type === "video") {
+                if (item.type === "video" || item.type === "audio") {
                     const glyph = document.createElement("span");
                     glyph.className = "demo-thumb-play";
-                    glyph.textContent = "▶";
+                    glyph.textContent = item.type === "audio" ? "♪" : "▶";
                     btn.appendChild(glyph);
                 } else {
                     const img = document.createElement("img");
@@ -934,7 +940,13 @@
        --------------------------------------------------------------------- */
     const preloader = $("#preloader");
     if (preloader) {
-        if (reduceMotion) {
+        let seenPreloader = false;
+        try {
+            seenPreloader = window.sessionStorage.getItem("monza_preloader_seen") === "1";
+        } catch {}
+
+        if (reduceMotion || seenPreloader) {
+            // Animasi pembuka hanya tampil sekali per sesi agar halaman berikutnya cepat.
             preloader.remove();
         } else {
             const stage = $(".preloader-stage", preloader);
@@ -1048,6 +1060,9 @@
                 if (finished) return;
                 finished = true;
                 if (finishTimer) window.clearTimeout(finishTimer);
+                try {
+                    window.sessionStorage.setItem("monza_preloader_seen", "1");
+                } catch {}
                 document.body.classList.remove("is-loading");
                 preloader.classList.add("is-done");
                 window.setTimeout(() => {

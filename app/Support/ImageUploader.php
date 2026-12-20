@@ -32,11 +32,35 @@ class ImageUploader
      */
     public static function store(UploadedFile $file, string $folder): string
     {
+        return self::storeFile($file, $folder, ['jpg', 'jpeg', 'png', 'webp'], 'jpg');
+    }
+
+    /**
+     * Simpan file video unggahan admin (MP4/WebM).
+     */
+    public static function storeVideo(UploadedFile $file, string $folder): string
+    {
+        return self::storeFile($file, $folder, ['mp4', 'webm'], 'mp4');
+    }
+
+    /**
+     * Simpan file audio unggahan admin (MP3/M4A/WAV).
+     */
+    public static function storeAudio(UploadedFile $file, string $folder): string
+    {
+        return self::storeFile($file, $folder, ['mp3', 'm4a', 'wav'], 'mp3');
+    }
+
+    /**
+     * @param  list<string>  $allowed
+     */
+    private static function storeFile(UploadedFile $file, string $folder, array $allowed, string $default): string
+    {
         $folder = trim(preg_replace('/[^a-z0-9_-]/i', '', $folder), '/') ?: 'misc';
 
-        $extension = strtolower((string) $file->extension());
-        if (! in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true)) {
-            $extension = 'jpg';
+        $extension = strtolower((string) ($file->extension() ?: $file->getClientOriginalExtension()));
+        if (! in_array($extension, $allowed, true)) {
+            $extension = $default;
         }
 
         $name = $folder.'-'.date('Ymd-His').'-'.Str::lower(Str::random(8)).'.'.$extension;
@@ -56,6 +80,41 @@ class ImageUploader
         $file->move($dir, $name);
 
         return 'uploads/'.$folder.'/'.$name;
+    }
+
+    /**
+     * URL unggah bertanda tangan Supabase untuk unggahan langsung dari browser.
+     *
+     * @return array{url: string, token: string}
+     */
+    public static function createSignedUploadUrl(string $objectPath): array
+    {
+        $objectPath = ltrim($objectPath, '/');
+
+        $response = Http::withHeaders(self::headers())
+            ->timeout(20)
+            ->post(self::baseUrl().'/storage/v1/object/upload/sign/'.self::bucket().'/'.self::encodePath($objectPath), (object) []);
+
+        if (! $response->successful()) {
+            throw new RuntimeException('Buat URL unggah Supabase gagal (HTTP '.$response->status().'): '.$response->body());
+        }
+
+        $url = (string) ($response->json('url') ?? '');
+        $token = (string) ($response->json('token') ?? '');
+
+        if ($url === '' || $token === '') {
+            throw new RuntimeException('Respons URL unggah Supabase tidak lengkap.');
+        }
+
+        if (Str::startsWith($url, ['http://', 'https://'])) {
+            $full = $url;
+        } elseif (Str::startsWith($url, '/storage/v1/')) {
+            $full = self::baseUrl().$url;
+        } else {
+            $full = self::baseUrl().'/storage/v1/'.ltrim($url, '/');
+        }
+
+        return ['url' => $full, 'token' => $token];
     }
 
     /**

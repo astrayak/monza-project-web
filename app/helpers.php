@@ -204,6 +204,7 @@ if (! function_exists('icon_svg')) {
             'quote' => '<path fill="currentColor" stroke="none" d="M9.5 5C5.9 5 3 7.8 3 11.4V19h7.4v-7.6H6.7c0-1.8 1.3-3.1 3.1-3.1V5h-.3zm11 0c-3.6 0-6.5 2.8-6.5 6.4V19h7.4v-7.6h-3.7c0-1.8 1.3-3.1 3.1-3.1V5h-.3z"/>',
             'plus' => '<path d="M12 5v14M5 12h14"/>',
             'image' => '<rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="m21 15-5-5L5 21"/>',
+            'music' => '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
             'message' => '<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.8L3 21l1.7-4.9A8.3 8.3 0 0 1 3.6 11.5a8.4 8.4 0 0 1 9-8.4 8.4 8.4 0 0 1 8.4 8.4z"/>',
             'menu' => '<path d="M4 7h16M4 12h16M4 17h16"/>',
             'close' => '<path d="M6 6l12 12M18 6 6 18"/>',

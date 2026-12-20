@@ -41,7 +41,11 @@ class ServiceMedia extends Model
 
     public function src(): string
     {
-        return $this->type === 'video' ? (string) $this->url : media_url($this->path);
+        if (filled($this->url)) {
+            return (string) $this->url;
+        }
+
+        return media_url($this->path);
     }
 
     /**
@@ -51,8 +55,10 @@ class ServiceMedia extends Model
      */
     public function toDemoArray(): array
     {
+        $type = in_array($this->type, ['video', 'audio'], true) ? $this->type : 'image';
+
         return [
-            'type' => $this->type === 'video' ? 'video' : 'image',
+            'type' => $type,
             'src' => $this->src(),
             'caption' => (string) $this->tr('caption'),
         ];

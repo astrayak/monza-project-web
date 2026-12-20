@@ -66,6 +66,13 @@ return [
                     'hint' => 'Sekitar 150–160 karakter agar tampil rapi di hasil pencarian.',
                     'max' => 300,
                 ],
+                'seo_google_verification' => [
+                    'label' => 'Kode verifikasi Google Search Console',
+                    'type' => 'plain',
+                    'default' => '',
+                    'hint' => 'Opsional. Salin nilai content dari tag meta google-site-verification di Search Console, lalu tempel di sini.',
+                    'max' => 120,
+                ],
                 'logo' => [
                     'label' => 'Logo situs',
                     'type' => 'image',
@@ -159,13 +166,6 @@ return [
                 'hero_note' => ['label' => 'Catatan kecil di bawah tombol', 'type' => 'text', 'default' => 'Konsultasi gratis · Balasan cepat via WhatsApp', 'max' => 120],
                 'hero_panel_title' => ['label' => 'Judul panel interaktif', 'type' => 'text', 'default' => 'Monza Light Lab', 'max' => 40],
                 'hero_panel_hint' => ['label' => 'Petunjuk panel interaktif', 'type' => 'text', 'default' => 'Geser kursor atau ketuk panel untuk mengubah pola cahaya.', 'max' => 140],
-                'hero_marquee' => [
-                    'label' => 'Teks berjalan (pisahkan dengan koma)',
-                    'type' => 'textarea',
-                    'rows' => 2,
-                    'default' => 'Creative Strategy, Brand Identity, Web Experience, Mobile App, AI Content, Interactive Event, Motion & 3D, Digital Growth',
-                    'max' => 500,
-                ],
             ],
         ],
 

@@ -82,7 +82,7 @@ class ServiceController extends Controller
     public function destroy(Service $service): RedirectResponse
     {
         foreach ($service->media as $item) {
-            if ($item->type === 'image') {
+            if (filled($item->path)) {
                 ImageUploader::delete($item->path);
             }
         }
@@ -120,6 +120,16 @@ class ServiceController extends Controller
             'new_video_url.*' => ['nullable', 'string', 'max:500', 'regex:/^https?:\\/\\//i'],
             'new_video_caption' => ['nullable', 'array'],
             'new_video_caption.*' => ['nullable', 'string', 'max:160'],
+            'new_video_paths' => ['nullable', 'array', 'max:6'],
+            'new_video_paths.*' => ['nullable', 'string', 'max:500', 'regex:#^private/services/[A-Za-z0-9._-]+\\.(mp4|webm)$#'],
+            'new_video_files' => ['nullable', 'array', 'max:4'],
+            'new_video_files.*' => ['nullable', 'file', 'mimetypes:video/mp4,video/webm', 'max:204800'],
+            'new_video_upload_caption' => ['nullable', 'string', 'max:160'],
+            'new_audio_paths' => ['nullable', 'array', 'max:6'],
+            'new_audio_paths.*' => ['nullable', 'string', 'max:500', 'regex:#^private/services/[A-Za-z0-9._-]+\\.(mp3|m4a|wav)$#'],
+            'new_audio_files' => ['nullable', 'array', 'max:4'],
+            'new_audio_files.*' => ['nullable', 'file', 'mimetypes:audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav', 'max:30720'],
+            'new_audio_upload_caption' => ['nullable', 'string', 'max:160'],
             'media_caption' => ['nullable', 'array'],
             'media_caption.*' => ['nullable', 'string', 'max:160'],
             'media_caption_en' => ['nullable', 'array'],
@@ -127,6 +137,10 @@ class ServiceController extends Controller
             'media_remove' => ['nullable', 'array'],
         ], [
             'new_video_url.*.regex' => 'Tautan video harus diawali http:// atau https://.',
+            'new_video_files.*.mimetypes' => 'File video harus MP4 atau WebM.',
+            'new_video_files.*.max' => 'Ukuran video maksimal 200 MB.',
+            'new_audio_files.*.mimetypes' => 'File audio harus MP3, M4A, atau WAV.',
+            'new_audio_files.*.max' => 'Ukuran audio maksimal 30 MB.',
         ], [
             'title' => 'nama layanan',
             'icon' => 'ikon',
@@ -153,7 +167,7 @@ class ServiceController extends Controller
 
         foreach ($service->media()->get() as $item) {
             if (in_array($item->id, $removes, true)) {
-                if ($item->type === 'image') {
+                if (filled($item->path)) {
                     ImageUploader::delete($item->path);
                 }
                 $item->delete();
@@ -182,6 +196,79 @@ class ServiceController extends Controller
                     'caption' => trim((string) $request->input('new_image_caption', '')),
                     'sort_order' => $order,
                 ]);
+            }
+        }
+
+        // Video hasil unggah langsung ke Supabase (path sudah tersimpan di hidden input).
+        $videoCaption = trim((string) $request->input('new_video_upload_caption', ''));
+        $videoPaths = array_values(array_filter(array_map('strval', (array) $request->input('new_video_paths', []))));
+        foreach ($videoPaths as $path) {
+            if (! preg_match('#^private/services/[A-Za-z0-9._-]+\.(mp4|webm)$#', $path)) {
+                continue;
+            }
+            $order++;
+            ServiceMedia::create([
+                'service_id' => $service->id,
+                'type' => 'video',
+                'path' => $path,
+                'caption' => $videoCaption,
+                'sort_order' => $order,
+            ]);
+        }
+
+        // Fallback: file video dikirim lewat form (tanpa Supabase / JS mati).
+        if ($videoPaths === []) {
+            $videoFiles = $request->file('new_video_files', []);
+            if (is_array($videoFiles)) {
+                foreach ($videoFiles as $file) {
+                    if (! $file || ! $file->isValid()) {
+                        continue;
+                    }
+                    $order++;
+                    ServiceMedia::create([
+                        'service_id' => $service->id,
+                        'type' => 'video',
+                        'path' => ImageUploader::storeVideo($file, 'services'),
+                        'caption' => $videoCaption,
+                        'sort_order' => $order,
+                    ]);
+                }
+            }
+        }
+
+        // Audio unggahan (MP3/M4A/WAV).
+        $audioCaption = trim((string) $request->input('new_audio_upload_caption', ''));
+        $audioPaths = array_values(array_filter(array_map('strval', (array) $request->input('new_audio_paths', []))));
+        foreach ($audioPaths as $path) {
+            if (! preg_match('#^private/services/[A-Za-z0-9._-]+\.(mp3|m4a|wav)$#', $path)) {
+                continue;
+            }
+            $order++;
+            ServiceMedia::create([
+                'service_id' => $service->id,
+                'type' => 'audio',
+                'path' => $path,
+                'caption' => $audioCaption,
+                'sort_order' => $order,
+            ]);
+        }
+
+        if ($audioPaths === []) {
+            $audioFiles = $request->file('new_audio_files', []);
+            if (is_array($audioFiles)) {
+                foreach ($audioFiles as $file) {
+                    if (! $file || ! $file->isValid()) {
+                        continue;
+                    }
+                    $order++;
+                    ServiceMedia::create([
+                        'service_id' => $service->id,
+                        'type' => 'audio',
+                        'path' => ImageUploader::storeAudio($file, 'services'),
+                        'caption' => $audioCaption,
+                        'sort_order' => $order,
+                    ]);
+                }
             }
         }
 

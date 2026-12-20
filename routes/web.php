@@ -4,6 +4,8 @@ use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\FooterLinkController;
+use App\Http\Controllers\Admin\MarqueeItemController;
+use App\Http\Controllers\Admin\MediaUploadController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ProjectController;
@@ -13,10 +15,13 @@ use App\Http\Controllers\Admin\StatController;
 use App\Http\Controllers\Admin\StepController;
 use App\Http\Controllers\Admin\TestimonialController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\SeoController;
 use App\Http\Middleware\CountVisit;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->middleware(CountVisit::class)->name('home');
+Route::get('robots.txt', [SeoController::class, 'robots'])->name('robots');
+Route::get('sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 
 Route::get('locale/{locale}', function (Illuminate\Http\Request $request, string $locale) {
     if (in_array($locale, ['id', 'en'], true)) {
@@ -58,6 +63,8 @@ Route::prefix(config('admin.path', '_superadmin'))->name('admin.')->group(functi
         Route::resource('stats', StatController::class)->except('show');
 
         Route::resource('footer-links', FooterLinkController::class)->except('show')->parameters(['footer-links' => 'footerLink']);
+        Route::resource('marquee-items', MarqueeItemController::class)->except('show')->parameters(['marquee-items' => 'marqueeItem']);
+        Route::post('media/sign-upload', [MediaUploadController::class, 'sign'])->name('media.sign');
         Route::resource('admin-users', AdminUserController::class)->except('show')->parameters(['admin-users' => 'adminUser']);
 
         Route::get('activity-log', [ActivityLogController::class, 'index'])->name('activity-log.index');

@@ -24,7 +24,6 @@ return [
     'hero_note' => 'Free consultation · Fast reply on WhatsApp',
     'hero_panel_title' => 'Monza Light Lab',
     'hero_panel_hint' => 'Move your cursor or tap the panel to change the light pattern.',
-    'hero_marquee' => 'Creative Strategy, Brand Identity, Web Experience, Mobile App, AI Content, Interactive Event, Motion & 3D, Digital Growth',
 
     'about_badge' => 'About Monza',
     'about_title' => 'More than good looks. We design how people remember your brand.',

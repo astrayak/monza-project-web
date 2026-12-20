@@ -1,6 +1,6 @@
 @php
-    $marqueeItems = collect(preg_split('/[,\n]+/', (string) setting_t('hero_marquee', '')))
-        ->map(fn ($item) => trim($item))
+    $marqueeItems = collect($marqueeItems ?? [])
+        ->map(fn ($item) => trim((string) (is_object($item) ? $item->tr('text') : $item)))
         ->filter()
         ->unique()
         ->values();

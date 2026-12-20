@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\FooterLink;
+use App\Models\MarqueeItem;
 use App\Models\Project;
 use App\Models\Service;
 use App\Models\ServiceMedia;
@@ -38,14 +39,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Di production (Vercel) selalu pakai https, walau APP_URL masih http.
-        // Tanpa ini, CSS/JS dimuat lewat http dan diblokir CSP browser.
-        if ($this->app->environment('production')) {
-            $url = (string) config('app.url');
-            if ($url !== '' && str_starts_with($url, 'http://')) {
-                config(['app.url' => 'https://'.substr($url, 7)]);
+        // Di production (Vercel) selalu pakai https dan domain yang sedang dibuka,
+        // walau APP_URL masih http atau domain lama. Tanpa ini, CSS/JS bisa
+        // dimuat lewat http (diblokir CSP) atau tautan memakai domain lama.
+        // Di localhost (127.0.0.1/localhost) tidak dipaksa, jadi localhost tetap jalan.
+        if ($this->app->environment('production') && ! $this->app->runningInConsole()) {
+            $host = strtolower((string) request()->getHost());
+            $isLocal = in_array($host, ['localhost', '127.0.0.1', '::1', ''], true);
+
+            if (! $isLocal) {
+                config(['app.url' => 'https://'.$host]);
+                \Illuminate\Support\Facades\URL::forceScheme('https');
             }
-            \Illuminate\Support\Facades\URL::forceScheme('https');
         }
 
         // Semua konten situs di-cache. Saat admin mengubah konten lewat Eloquent,
@@ -59,6 +64,7 @@ class AppServiceProvider extends ServiceProvider
             Step::class,
             Stat::class,
             FooterLink::class,
+            MarqueeItem::class,
         ] as $model) {
             $model::saved(fn () => $this->flushSiteCache());
             $model::deleted(fn () => $this->flushSiteCache());
@@ -73,6 +79,7 @@ class AppServiceProvider extends ServiceProvider
                     'steps' => Step::count(),
                     'stats' => Stat::count(),
                     'footer_links' => FooterLink::count(),
+                    'marquee_items' => MarqueeItem::count(),
                     'admins' => \App\Models\Admin::count(),
                 ];
             }));

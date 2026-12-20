@@ -3683,6 +3683,10 @@ body.is-loading {
 .demo-stage video {
     background: #000;
 }
+.demo-stage audio {
+    width: 88%;
+    max-width: 440px;
+}
 .demo-empty {
     padding: 28px;
     text-align: center;

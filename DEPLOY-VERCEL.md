@@ -15,7 +15,7 @@ Buka Vercel → project → **Settings → Environment Variables**. Isi untuk en
 | Nama | Nilai |
 |---|---|
 | `APP_KEY` | salin persis dari `.env` lokal (`APP_KEY=...`) |
-| `APP_URL` | alamat situs Vercel, contoh `https://monza-project.vercel.app` |
+| `APP_URL` | alamat domain aktif, contoh `https://domain-kamu.my.id` (harus sama dengan domain utama di menu **Domains** Vercel) |
 | `DB_CONNECTION` | `pgsql` |
 | `DB_HOST` | `aws-1-ap-southeast-1.pooler.supabase.com` |
 | `DB_PORT` | `6543` |
@@ -23,7 +23,7 @@ Buka Vercel → project → **Settings → Environment Variables**. Isi untuk en
 | `DB_USERNAME` | `postgres.nkugqitvsdwelwegzlsw` |
 | `DB_PASSWORD` | password database dari `.env` lokal |
 | `DB_SSLMODE` | `require` |
-| `ADMIN_PATH` | alamat panel admin, misalnya `panel-rahasia-anda` (jangan pakai `_superadmin`) |
+| `ADMIN_PATH` | alamat panel admin, contoh `_syssuperadmin` |
 | `ADMIN_IDLE_MINUTES` | `30` |
 | `SUPABASE_URL` | `https://nkugqitvsdwelwegzlsw.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Secret key dari Supabase (`sb_secret_...` di bagian **Secret keys**, atau `service_role` versi lama). Rahasia, jangan dibagikan |
@@ -32,6 +32,21 @@ Buka Vercel → project → **Settings → Environment Variables**. Isi untuk en
 `SUPABASE_SERVICE_ROLE_KEY` boleh kosong saat lokal; selama kosong, unggahan disimpan di `public/uploads`. Setelah diisi, semua unggahan baru masuk ke Supabase Storage. Cara membuat bucket ada di bagian "Penyimpanan foto (Supabase Storage)" di bawah.
 
 Hal lain sudah diatur di `vercel.json`: `APP_ENV=production`, `APP_DEBUG=false`, sesi & cache lewat database, view & cache Laravel ditulis ke `/tmp`, log ke Vercel. Di lokal tetap pakai `file`.
+
+### Domain sendiri (mis. `.my.id`)
+
+1. Vercel → project → **Settings → Domains** → tambahkan domain `.my.id` kamu.
+2. Atur domain `.my.id` sebagai **primary domain** (klik titik tiga → *Set as primary*). Domain `*.vercel.app` lama akan diarahkan ke domain baru.
+3. Di DNS registrar, arahkan domain ke Vercel sesuai catatan yang muncul di halaman Domains (biasanya record `A` ke `76.76.21.21` untuk domain utama, atau `CNAME` ke `cname.vercel-dns.com` untuk `www`).
+4. Ubah `APP_URL` di **Settings → Environment Variables** menjadi `https://domain-kamu.my.id`, lalu **Redeploy**.
+
+Kode juga otomatis memakai domain yang sedang dibuka di production, jadi tautan, canonical, `robots.txt`, dan `sitemap.xml` mengikuti domain aktif.
+
+### Setelah deploy
+
+- Hapus file lokal yang berisi rahasia dan tidak dipakai lagi: `.env.production` dan `.cloud-attachments/vercel-env.txt`. Jangan pernah commit file berisi `APP_KEY`, `DB_PASSWORD`, atau `SUPABASE_SERVICE_ROLE_KEY`.
+- Jalankan migrasi database dari lokal bila ada tabel baru: `php artisan migrate --force`.
+- Tes `https://domain-kamu.my.id/robots.txt` dan `https://domain-kamu.my.id/sitemap.xml` setelah deploy.
 
 ## 2. Deploy
 

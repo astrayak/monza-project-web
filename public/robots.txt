@@ -1,5 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /_superadmin
-
-# Jika ADMIN_PATH di .env diganti, sesuaikan baris Disallow di atas.

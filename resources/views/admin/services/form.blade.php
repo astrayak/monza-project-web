@@ -121,6 +121,8 @@
                                     <div class="media-item-thumb">
                                         @if($mediaItem->type === 'video')
                                             {!! icon_svg('play') !!}
+                                        @elseif($mediaItem->type === 'audio')
+                                            {!! icon_svg('music') !!}
                                         @else
                                             <img src="{{ media_url($mediaItem->path) }}" alt="" loading="lazy">
                                         @endif
@@ -136,8 +138,8 @@
                                                 <input type="text" id="media_caption_en_{{ $mediaItem->id }}" name="media_caption_en[{{ $mediaItem->id }}]" value="{{ old('media_caption_en.'.$mediaItem->id, $mediaItem->caption_en) }}" maxlength="160">
                                             </div>
                                         </div>
-                                        @if($mediaItem->type === 'video')
-                                            <p class="ahint media-item-url">{{ $mediaItem->url }}</p>
+                                        @if($mediaItem->type === 'video' || $mediaItem->type === 'audio')
+                                            <p class="ahint media-item-url">{{ $mediaItem->url ?: $mediaItem->path }}</p>
                                         @endif
                                         <label class="icheck icheck--danger">
                                             <input type="checkbox" name="media_remove[]" value="{{ $mediaItem->id }}">
@@ -161,6 +163,32 @@
                     <div class="afield">
                         <label for="new_image_caption">Keterangan untuk foto baru <span class="opt">opsional</span></label>
                         <input type="text" id="new_image_caption" name="new_image_caption" value="{{ old('new_image_caption') }}" maxlength="160" placeholder="Berlaku untuk semua foto yang diunggah sekarang">
+                    </div>
+
+                    <div class="afield">
+                        <label for="new_video_files">Unggah video MP4 / WebM <span class="opt">opsional · maks 200 MB per file</span></label>
+                        <input type="file" id="new_video_files" name="new_video_files[]" accept="video/mp4,video/webm,.mp4,.webm" multiple data-direct-upload data-kind="video" data-target="new_video_paths" data-sign-url="{{ route('admin.media.sign') }}">
+                        <div class="ahint" data-direct-upload-list></div>
+                        <p class="ahint">File dikirim langsung ke penyimpanan Supabase, jadi video besar tetap bisa diunggah lewat panel admin.</p>
+                        @error('new_video_files.*')<p class="afield-error">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div class="afield">
+                        <label for="new_video_upload_caption">Keterangan video baru <span class="opt">opsional</span></label>
+                        <input type="text" id="new_video_upload_caption" name="new_video_upload_caption" value="{{ old('new_video_upload_caption') }}" maxlength="160" placeholder="Berlaku untuk semua video yang diunggah sekarang">
+                    </div>
+
+                    <div class="afield">
+                        <label for="new_audio_files">Unggah audio MP3 / M4A / WAV <span class="opt">opsional · maks 30 MB per file</span></label>
+                        <input type="file" id="new_audio_files" name="new_audio_files[]" accept="audio/mpeg,audio/mp4,audio/wav,.mp3,.m4a,.wav" multiple data-direct-upload data-kind="audio" data-target="new_audio_paths" data-sign-url="{{ route('admin.media.sign') }}">
+                        <div class="ahint" data-direct-upload-list></div>
+                        <p class="ahint">Musik atau suara contoh. Diputar lewat pemutar audio di modal “Lihat contoh”.</p>
+                        @error('new_audio_files.*')<p class="afield-error">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div class="afield">
+                        <label for="new_audio_upload_caption">Keterangan audio baru <span class="opt">opsional</span></label>
+                        <input type="text" id="new_audio_upload_caption" name="new_audio_upload_caption" value="{{ old('new_audio_upload_caption') }}" maxlength="160" placeholder="Berlaku untuk semua audio yang diunggah sekarang">
                     </div>
 
                     <div class="afield">

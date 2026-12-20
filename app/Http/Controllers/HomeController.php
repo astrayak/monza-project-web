@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\MarqueeItem;
 use App\Models\Project;
 use App\Models\Service;
 use App\Models\Stat;
@@ -16,8 +17,9 @@ class HomeController extends Controller
     {
         // Data beranda di-cache agar halaman cepat dibuka; cache dibersihkan
         // otomatis setiap admin menyimpan atau menghapus konten.
-        $data = Cache::remember('monza.home', 600, function () {
+        $data = Cache::remember('monza.home.v2', 600, function () {
             $services = Service::active()->ordered()->with('media')->get();
+            $marqueeItems = MarqueeItem::active()->ordered()->get();
             $projects = Project::active()->ordered()->get();
             $testimonials = Testimonial::active()->ordered()->get();
             $steps = Step::active()->ordered()->get();
@@ -31,6 +33,7 @@ class HomeController extends Controller
                 'steps' => $steps,
                 'stats' => $stats,
                 'categories' => $categories,
+                'marqueeItems' => $marqueeItems,
             ];
         });
 

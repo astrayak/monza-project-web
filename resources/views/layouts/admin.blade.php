@@ -15,12 +15,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="theme-color" content="#07072f">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') — Panel Admin {{ $siteName }}</title>
     <link rel="icon" type="image/png" href="{{ asset('images/brand/favicon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=7">
+    <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=8">
     <script>
         (function () {
             try {
@@ -69,6 +70,9 @@
                 </a>
                 <a href="{{ route('admin.stats.index') }}" class="sidebar-link {{ request()->routeIs('admin.stats.*') ? 'is-active' : '' }}">
                     {!! icon_svg('bolt') !!}<span>{{ __('Statistik') }}</span><span class="nav-count">{{ $adminNavCounts['stats'] ?? 0 }}</span>
+                </a>
+                <a href="{{ route('admin.marquee-items.index') }}" class="sidebar-link {{ request()->routeIs('admin.marquee-items.*') ? 'is-active' : '' }}">
+                    {!! icon_svg('activity') !!}<span>{{ __('Teks Slider') }}</span><span class="nav-count">{{ $adminNavCounts['marquee_items'] ?? 0 }}</span>
                 </a>
                 <a href="{{ route('admin.footer-links.index') }}" class="sidebar-link {{ request()->routeIs('admin.footer-links.*') ? 'is-active' : '' }}">
                     {!! icon_svg('link') !!}<span>{{ __('Menu Footer') }}</span><span class="nav-count">{{ $adminNavCounts['footer_links'] ?? 0 }}</span>
@@ -157,6 +161,6 @@
         window.MONZA_LOCALE = @json($locale);
         window.MONZA_I18N = @json((object) $i18n);
     </script>
-    <script src="{{ asset('js/admin.js') }}?v=5" defer></script>
+    <script src="{{ asset('js/admin.js') }}?v=6" defer></script>
 </body>
 </html>

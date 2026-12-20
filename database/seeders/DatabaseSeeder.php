@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Admin;
 use App\Models\FooterLink;
+use App\Models\MarqueeItem;
 use App\Models\Project;
 use App\Models\Service;
 use App\Models\Setting;
@@ -25,7 +26,38 @@ class DatabaseSeeder extends Seeder
         $this->seedStats();
         $this->seedEnglishDemo();
         $this->seedFooterLinks();
+        $this->seedMarqueeItems();
         $this->seedServiceMedia();
+    }
+
+    /**
+     * Teks berjalan bawaan untuk pita slider.
+     */
+    private function seedMarqueeItems(): void
+    {
+        if (MarqueeItem::query()->exists()) {
+            return;
+        }
+
+        $items = [
+            'Creative Strategy',
+            'Brand Identity',
+            'Web Experience',
+            'Mobile App',
+            'AI Content',
+            'Interactive Event',
+            'Motion & 3D',
+            'Digital Growth',
+        ];
+
+        foreach ($items as $index => $text) {
+            MarqueeItem::create([
+                'text' => $text,
+                'text_en' => $text,
+                'is_active' => true,
+                'sort_order' => $index + 1,
+            ]);
+        }
     }
 
     private function seedAdmin(): void
