@@ -99,6 +99,7 @@
     <meta name="description" content="{{ $metaDescription }}">
     <meta name="theme-color" content="{{ $base }}">
     <meta name="robots" content="index, follow">
+    <meta name="google-site-verification" content="T4BhjvsFxErWzmm9MbYWQK1txNI9hPqmechVMh0aA6A">
     @php $googleVerification = trim((string) setting('seo_google_verification', '')); @endphp
     @if($googleVerification !== '')
         <meta name="google-site-verification" content="{{ $googleVerification }}">
