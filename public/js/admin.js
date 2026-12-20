@@ -1063,22 +1063,21 @@
 
             // Tandai bila admin mengetik sendiri di kolom English.
             en.addEventListener("input", () => {
-                en.dataset.auto = "0";
+                en.dataset.manual = "1";
             });
 
             const schedule = () => {
                 window.clearTimeout(timer);
                 timer = window.setTimeout(async () => {
                     const value = base.value.trim();
-                    if (value === lastValue.trim() && en.value !== "") return;
+                    if (value === lastValue.trim()) return;
                     lastValue = base.value;
 
-                    const canFill = en.value.trim() === "" || en.dataset.auto === "1";
-                    if (!canFill) return;
+                    // Kolom English yang sudah diketik manual tidak ditimpa.
+                    if (en.dataset.manual === "1") return;
 
                     if (value === "") {
                         en.value = "";
-                        en.dataset.auto = "1";
                         return;
                     }
 
@@ -1086,12 +1085,11 @@
                     try {
                         const result = await translate(value);
                         if (current !== seq) return;
-                        if (en.value.trim() === "" || en.dataset.auto === "1") {
+                        if (en.dataset.manual !== "1") {
                             en.value = result;
-                            en.dataset.auto = "1";
                         }
                     } catch (err) {
-                        /* biarkan kosong bila gagal */
+                        /* biarkan bila gagal */
                     }
                 }, 700);
             };

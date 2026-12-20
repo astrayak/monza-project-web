@@ -106,6 +106,6 @@
         </section>
     </main>
 
-    <script src="{{ asset('js/admin.js') }}?v=11" defer></script>
+    <script src="{{ asset('js/admin.js') }}?v=12" defer></script>
 </body>
 </html>
