@@ -1011,6 +1011,92 @@
     })();
 
     /* ---------------------------------------------------------------------
+       Isi kolom English otomatis dari kolom Indonesia (terjemahan)
+       --------------------------------------------------------------------- */
+    (function () {
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") || "";
+        const endpoint = document.querySelector('meta[name="admin-translate-url"]')?.getAttribute("content") || "";
+        if (!endpoint) return;
+
+        const pairs = [];
+        document.querySelectorAll("input[name], textarea[name]").forEach((base) => {
+            const name = base.getAttribute("name") || "";
+            if (!name || name.endsWith("_en") || name.endsWith("_en[]") || base.type === "hidden" || base.type === "file") return;
+
+            let enName = "";
+            if (/^(.*)\[(\d+)\]$/.test(name)) {
+                enName = name.replace(/\[(\d+)\]$/, "_en[$1]");
+            } else if (base.form) {
+                enName = name + "_en";
+            }
+            if (!enName) return;
+
+            const en = base.form ? base.form.querySelector('[name="' + enName.replace(/"/g, '\\"') + '"]') : null;
+            if (!en) return;
+
+            pairs.push({ base, en, enName });
+        });
+
+        if (pairs.length === 0) return;
+
+        const translate = async (text) => {
+            const body = new URLSearchParams();
+            body.append("_token", csrf);
+            body.append("texts[]", text);
+            const res = await fetch(endpoint, {
+                method: "POST",
+                headers: { "Accept": "application/json", "X-CSRF-TOKEN": csrf },
+                body,
+                credentials: "same-origin",
+            });
+            if (!res.ok) throw new Error("translate failed");
+            const data = await res.json();
+            return (data.translations && data.translations[0]) || "";
+        };
+
+        pairs.forEach(({ base, en }) => {
+            let timer = null;
+            let lastValue = base.value;
+            let seq = 0;
+
+            // Tandai bila admin mengetik sendiri di kolom English.
+            en.addEventListener("input", () => {
+                en.dataset.auto = "0";
+            });
+
+            base.addEventListener("input", () => {
+                window.clearTimeout(timer);
+                timer = window.setTimeout(async () => {
+                    const value = base.value.trim();
+                    if (value === lastValue.trim() && en.value !== "") return;
+                    lastValue = base.value;
+
+                    const canFill = en.value.trim() === "" || en.dataset.auto === "1";
+                    if (!canFill) return;
+
+                    if (value === "") {
+                        en.value = "";
+                        en.dataset.auto = "1";
+                        return;
+                    }
+
+                    const current = ++seq;
+                    try {
+                        const result = await translate(value);
+                        if (current !== seq) return;
+                        if (en.value.trim() === "" || en.dataset.auto === "1") {
+                            en.value = result;
+                            en.dataset.auto = "1";
+                        }
+                    } catch (err) {
+                        /* biarkan kosong bila gagal */
+                    }
+                }, 700);
+            });
+        });
+    })();
+
+    /* ---------------------------------------------------------------------
        Terjemahan teks panel admin ke bahasa Inggris (mode EN)
        --------------------------------------------------------------------- */
     if (window.MONZA_LOCALE === "en" && Object.keys(dict).length > 0) {

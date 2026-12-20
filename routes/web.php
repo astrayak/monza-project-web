@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StatController;
 use App\Http\Controllers\Admin\StepController;
 use App\Http\Controllers\Admin\TestimonialController;
+use App\Http\Controllers\Admin\TranslationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\SeoController;
 use App\Http\Middleware\CountVisit;
@@ -67,6 +68,7 @@ Route::get('locale/{locale}', function (Illuminate\Http\Request $request, string
                 Route::resource('footer-links', FooterLinkController::class)->except('show')->parameters(['footer-links' => 'footerLink']);
                 Route::resource('marquee-items', MarqueeItemController::class)->except('show')->parameters(['marquee-items' => 'marqueeItem']);
                 Route::post('media/sign-upload', [MediaUploadController::class, 'sign'])->name('media.sign');
+                Route::post('translate', [TranslationController::class, 'translate'])->middleware('throttle:120,1')->name('translate');
                 Route::resource('admin-users', AdminUserController::class)->except('show')->parameters(['admin-users' => 'adminUser']);
 
                 Route::get('activity-log', [ActivityLogController::class, 'index'])->name('activity-log.index');

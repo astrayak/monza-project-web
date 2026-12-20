@@ -16,6 +16,7 @@
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="theme-color" content="#07072f">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="admin-translate-url" content="{{ route('admin.translate') }}">
     <title>@yield('title', 'Dashboard') — Panel Admin {{ $siteName }}</title>
     <link rel="icon" type="image/png" href="{{ asset('images/brand/favicon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -161,6 +162,6 @@
         window.MONZA_LOCALE = @json($locale);
         window.MONZA_I18N = @json((object) $i18n);
     </script>
-    <script src="{{ asset('js/admin.js') }}?v=9" defer></script>
+    <script src="{{ asset('js/admin.js') }}?v=10" defer></script>
 </body>
 </html>
