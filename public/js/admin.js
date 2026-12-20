@@ -952,6 +952,43 @@
         };
         const formatRupiah = (value) => "Rp" + Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
+        // Ketik angka harga -> otomatis beri titik ribuan (1.000.000).
+        const attachThousands = (input) => {
+            if (!input) return;
+            input.addEventListener("input", () => {
+                const val = input.value;
+
+                // Biarkan ketikan berakhiran satuan seperti "1,2jt".
+                if (/[a-zA-Z]/.test(val)) return;
+
+                // Nilai awal dari server memakai "Rp" -> tetap dirapikan tanpa Rp.
+                const digits = val.replace(/^\s*rp\.?\s*/i, "").replace(/\D/g, "");
+                if (!digits) {
+                    input.value = "";
+                    return;
+                }
+
+                const caret = input.selectionStart ?? val.length;
+                const digitsBefore = val.slice(0, caret).replace(/\D/g, "").length;
+                const formatted = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+                input.value = formatted;
+
+                let pos = 0;
+                let seen = 0;
+                while (pos < formatted.length && seen < digitsBefore) {
+                    if (/\d/.test(formatted[pos])) seen++;
+                    pos++;
+                }
+                try {
+                    input.setSelectionRange(pos, pos);
+                } catch (err) {
+                    /* abaikan */
+                }
+            });
+        };
+
+        document.querySelectorAll("[data-price-original], [data-price-format]").forEach(attachThousands);
+
         const original = document.querySelector("[data-price-original]");
         const percent = document.querySelector("[data-discount-percent]");
         const discount = document.querySelector("[data-price-discount]");

@@ -48,7 +48,7 @@
                         </div>
                         <div class="afield">
                             <label for="price_label">Label harga / paket <span class="opt">opsional</span></label>
-                            <input type="text" id="price_label" name="price_label" value="{{ old('price_label', $service->price_label) }}" maxlength="80" placeholder="Contoh: Mulai dari Rp2,5 jt" class="@error('price_label') is-invalid @enderror">
+                            <input type="text" id="price_label" name="price_label" value="{{ old('price_label', $service->price_label) }}" maxlength="80" placeholder="Contoh: Mulai dari Rp2,5 jt" class="@error('price_label') is-invalid @enderror" data-price-format>
                             <p class="ahint">Kosongkan jika tidak ingin menampilkan harga.</p>
                             @error('price_label')<p class="afield-error">{{ $message }}</p>@enderror
                         </div>
@@ -119,7 +119,7 @@
                         </div>
                         <div class="afield">
                             <label for="price_label_en">Price / package label (English) <span class="opt">optional</span></label>
-                            <input type="text" id="price_label_en" name="price_label_en" value="{{ old('price_label_en', $service->price_label_en) }}" maxlength="80" class="@error('price_label_en') is-invalid @enderror">
+                            <input type="text" id="price_label_en" name="price_label_en" value="{{ old('price_label_en', $service->price_label_en) }}" maxlength="80" class="@error('price_label_en') is-invalid @enderror" data-price-format>
                             @error('price_label_en')<p class="afield-error">{{ $message }}</p>@enderror
                         </div>
                         <div class="afield-row">
