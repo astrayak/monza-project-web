@@ -206,6 +206,7 @@
                             <label for="media_images">Foto contoh <span class="opt">maks 8 · 6 MB/foto</span></label>
                             <input type="file" id="media_images" name="media_images[]" accept="image/jpeg,image/png,image/webp" multiple data-crop-multiple data-crop-aspect="16:9">
                             <input type="text" id="new_image_caption" name="new_image_caption" value="{{ old('new_image_caption') }}" maxlength="160" placeholder="Keterangan foto baru (opsional)">
+                            <input type="text" id="new_image_caption_en" name="new_image_caption_en" value="{{ old('new_image_caption_en') }}" maxlength="160" placeholder="Caption (English, otomatis)">
                             @error('media_images.*')<p class="afield-error">{{ $message }}</p>@enderror
                         </div>
 
@@ -214,6 +215,7 @@
                             <input type="file" id="new_video_files" name="new_video_files[]" accept="video/mp4,video/webm,.mp4,.webm" multiple data-direct-upload data-kind="video" data-target="new_video_paths" data-sign-url="{{ route('admin.media.sign') }}">
                             <div class="ahint" data-direct-upload-list></div>
                             <input type="text" id="new_video_upload_caption" name="new_video_upload_caption" value="{{ old('new_video_upload_caption') }}" maxlength="160" placeholder="Keterangan video baru (opsional)">
+                            <input type="text" id="new_video_upload_caption_en" name="new_video_upload_caption_en" value="{{ old('new_video_upload_caption_en') }}" maxlength="160" placeholder="Caption (English, otomatis)">
                             @error('new_video_files.*')<p class="afield-error">{{ $message }}</p>@enderror
                         </div>
 
@@ -222,6 +224,7 @@
                             <input type="file" id="new_audio_files" name="new_audio_files[]" accept="audio/mpeg,audio/mp4,audio/wav,.mp3,.m4a,.wav" multiple data-direct-upload data-kind="audio" data-target="new_audio_paths" data-sign-url="{{ route('admin.media.sign') }}">
                             <div class="ahint" data-direct-upload-list></div>
                             <input type="text" id="new_audio_upload_caption" name="new_audio_upload_caption" value="{{ old('new_audio_upload_caption') }}" maxlength="160" placeholder="Keterangan audio baru (opsional)">
+                            <input type="text" id="new_audio_upload_caption_en" name="new_audio_upload_caption_en" value="{{ old('new_audio_upload_caption_en') }}" maxlength="160" placeholder="Caption (English, otomatis)">
                             @error('new_audio_files.*')<p class="afield-error">{{ $message }}</p>@enderror
                         </div>
 
@@ -231,6 +234,7 @@
                                 <div class="video-row" data-video-row>
                                     <input type="text" name="new_video_url[]" placeholder="https://youtube.com/watch?v=... atau https://.../video.mp4" maxlength="500">
                                     <input type="text" name="new_video_caption[]" placeholder="Keterangan video (opsional)" maxlength="160">
+                                    <input type="text" name="new_video_caption_en[]" placeholder="Caption (English, otomatis)" maxlength="160">
                                 </div>
                             </div>
                             <button type="button" class="abtn abtn-ghost abtn-sm" data-add-video>{!! icon_svg('plus') !!} Tambah baris video</button>

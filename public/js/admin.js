@@ -1026,6 +1026,8 @@
             let enName = "";
             if (/^(.*)\[(\d+)\]$/.test(name)) {
                 enName = name.replace(/\[(\d+)\]$/, "_en[$1]");
+            } else if (/^(.*)\[\]$/.test(name)) {
+                enName = name.replace(/\[\]$/, "_en[]");
             } else if (base.form) {
                 enName = name + "_en";
             }
@@ -1064,7 +1066,7 @@
                 en.dataset.auto = "0";
             });
 
-            base.addEventListener("input", () => {
+            const schedule = () => {
                 window.clearTimeout(timer);
                 timer = window.setTimeout(async () => {
                     const value = base.value.trim();
@@ -1092,7 +1094,10 @@
                         /* biarkan kosong bila gagal */
                     }
                 }, 700);
-            });
+            };
+
+            base.addEventListener("input", schedule);
+            base.addEventListener("change", schedule);
         });
     })();
 

@@ -125,20 +125,25 @@ class ServiceController extends Controller
             'media_images' => ['nullable', 'array', 'max:8'],
             'media_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:6144'],
             'new_image_caption' => ['nullable', 'string', 'max:160'],
+            'new_image_caption_en' => ['nullable', 'string', 'max:160'],
             'new_video_url' => ['nullable', 'array', 'max:6'],
             'new_video_url.*' => ['nullable', 'string', 'max:500', 'regex:/^https?:\\/\\//i'],
             'new_video_caption' => ['nullable', 'array'],
             'new_video_caption.*' => ['nullable', 'string', 'max:160'],
+            'new_video_caption_en' => ['nullable', 'array'],
+            'new_video_caption_en.*' => ['nullable', 'string', 'max:160'],
             'new_video_paths' => ['nullable', 'array', 'max:6'],
             'new_video_paths.*' => ['nullable', 'string', 'max:500', 'regex:#^private/services/[A-Za-z0-9._-]+\\.(mp4|webm)$#'],
             'new_video_files' => ['nullable', 'array', 'max:4'],
             'new_video_files.*' => ['nullable', 'file', 'mimetypes:video/mp4,video/webm', 'max:204800'],
             'new_video_upload_caption' => ['nullable', 'string', 'max:160'],
+            'new_video_upload_caption_en' => ['nullable', 'string', 'max:160'],
             'new_audio_paths' => ['nullable', 'array', 'max:6'],
             'new_audio_paths.*' => ['nullable', 'string', 'max:500', 'regex:#^private/services/[A-Za-z0-9._-]+\\.(mp3|m4a|wav)$#'],
             'new_audio_files' => ['nullable', 'array', 'max:4'],
             'new_audio_files.*' => ['nullable', 'file', 'mimetypes:audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav', 'max:30720'],
             'new_audio_upload_caption' => ['nullable', 'string', 'max:160'],
+            'new_audio_upload_caption_en' => ['nullable', 'string', 'max:160'],
             'media_caption' => ['nullable', 'array'],
             'media_caption.*' => ['nullable', 'string', 'max:160'],
             'media_caption_en' => ['nullable', 'array'],
@@ -246,6 +251,7 @@ class ServiceController extends Controller
                     'type' => 'image',
                     'path' => ImageUploader::store($file, 'services'),
                     'caption' => trim((string) $request->input('new_image_caption', '')),
+                    'caption_en' => trim((string) $request->input('new_image_caption_en', '')),
                     'sort_order' => $order,
                 ]);
             }
@@ -253,6 +259,7 @@ class ServiceController extends Controller
 
         // Video hasil unggah langsung ke Supabase (path sudah tersimpan di hidden input).
         $videoCaption = trim((string) $request->input('new_video_upload_caption', ''));
+        $videoCaptionEn = trim((string) $request->input('new_video_upload_caption_en', ''));
         $videoPaths = array_values(array_filter(array_map('strval', (array) $request->input('new_video_paths', []))));
         foreach ($videoPaths as $path) {
             if (! preg_match('#^private/services/[A-Za-z0-9._-]+\.(mp4|webm)$#', $path)) {
@@ -264,6 +271,7 @@ class ServiceController extends Controller
                 'type' => 'video',
                 'path' => $path,
                 'caption' => $videoCaption,
+                'caption_en' => $videoCaptionEn,
                 'sort_order' => $order,
             ]);
         }
@@ -282,6 +290,7 @@ class ServiceController extends Controller
                         'type' => 'video',
                         'path' => ImageUploader::storeVideo($file, 'services'),
                         'caption' => $videoCaption,
+                        'caption_en' => $videoCaptionEn,
                         'sort_order' => $order,
                     ]);
                 }
@@ -290,6 +299,7 @@ class ServiceController extends Controller
 
         // Audio unggahan (MP3/M4A/WAV).
         $audioCaption = trim((string) $request->input('new_audio_upload_caption', ''));
+        $audioCaptionEn = trim((string) $request->input('new_audio_upload_caption_en', ''));
         $audioPaths = array_values(array_filter(array_map('strval', (array) $request->input('new_audio_paths', []))));
         foreach ($audioPaths as $path) {
             if (! preg_match('#^private/services/[A-Za-z0-9._-]+\.(mp3|m4a|wav)$#', $path)) {
@@ -301,6 +311,7 @@ class ServiceController extends Controller
                 'type' => 'audio',
                 'path' => $path,
                 'caption' => $audioCaption,
+                'caption_en' => $audioCaptionEn,
                 'sort_order' => $order,
             ]);
         }
@@ -318,6 +329,7 @@ class ServiceController extends Controller
                         'type' => 'audio',
                         'path' => ImageUploader::storeAudio($file, 'services'),
                         'caption' => $audioCaption,
+                        'caption_en' => $audioCaptionEn,
                         'sort_order' => $order,
                     ]);
                 }
@@ -326,6 +338,7 @@ class ServiceController extends Controller
 
         $urls = (array) $request->input('new_video_url', []);
         $videoCaptions = (array) $request->input('new_video_caption', []);
+        $videoCaptionsEn = (array) $request->input('new_video_caption_en', []);
         foreach ($urls as $index => $url) {
             $url = trim((string) $url);
             if ($url === '' || ! preg_match('#^https?://#i', $url)) {
@@ -337,6 +350,7 @@ class ServiceController extends Controller
                 'type' => 'video',
                 'url' => $url,
                 'caption' => trim((string) ($videoCaptions[$index] ?? '')),
+                'caption_en' => trim((string) ($videoCaptionsEn[$index] ?? '')),
                 'sort_order' => $order,
             ]);
         }
