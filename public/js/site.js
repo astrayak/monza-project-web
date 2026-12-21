@@ -469,7 +469,7 @@
             if (elFeatured) elFeatured.hidden = data.featured !== "1";
             if (elTitle) elTitle.textContent = data.title || "";
             if (elDescription) {
-                elDescription.textContent = data.description || "";
+                elDescription.innerHTML = data.description || "";
                 elDescription.hidden = !data.description;
             }
             if (elClient) elClient.textContent = data.client || "—";
@@ -893,7 +893,7 @@
             index = 0;
             lastTrigger = button;
             titleEl.textContent = payload.title || "";
-            descEl.textContent = payload.description || "";
+            descEl.innerHTML = payload.description || "";
             descEl.hidden = !payload.description;
             badgeEl.textContent = payload.badge || "";
             if (ctaEl) ctaEl.href = payload.cta || "#";

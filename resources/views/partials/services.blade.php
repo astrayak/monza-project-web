@@ -5,7 +5,7 @@
                 <p class="eyebrow reveal">{{ setting_t('services_badge', '') }}</p>
                 <h2 class="section-title reveal" id="services-title" style="--delay: 1">{{ setting_t('services_title', '') }}</h2>
             </div>
-            <p class="section-desc reveal" style="--delay: 2">{{ setting_t('services_description', '') }}</p>
+            <p class="section-desc reveal" style="--delay: 2">{!! rich_text(setting_t('services_description', '')) !!}</p>
         </div>
 
         @if($services->isNotEmpty())
@@ -45,7 +45,7 @@
                         }
                         $demoPayload = [
                             'title' => (string) $serviceTitle,
-                            'description' => (string) ($serviceDescription ?: $serviceExcerpt),
+                            'description' => rich_text((string) ($serviceDescription ?: $serviceExcerpt)),
                             'badge' => (string) setting_t('label_demo_badge', __('Contoh Layanan')),
                             'cta' => whatsapp_service_url((string) $serviceTitle),
                             'ctaLabel' => (string) setting_t('label_demo_whatsapp', __('Tanya layanan ini via WhatsApp')),
@@ -86,11 +86,11 @@
                         @endif
 
                         @if($serviceExcerpt)
-                            <p class="service-excerpt">{{ $serviceExcerpt }}</p>
+                            <p class="service-excerpt">{!! rich_text($serviceExcerpt) !!}</p>
                         @endif
 
                         @if($serviceDescription)
-                            <p class="service-desc">{{ $serviceDescription }}</p>
+                            <p class="service-desc">{!! rich_text($serviceDescription) !!}</p>
                         @endif
 
                         @if(! empty($serviceFeatures))

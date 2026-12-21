@@ -2,6 +2,23 @@
 
 use Illuminate\Support\Str;
 
+if (! function_exists('rich_text')) {
+    /**
+     * Ubah teks dengan penanda format (**tebal**, *miring*, __garis bawah__,
+     * ~~coret~~) menjadi HTML aman. Semua tag lain di-escape lebih dulu.
+     */
+    function rich_text(?string $text): string
+    {
+        $safe = e((string) $text);
+        $safe = preg_replace('/\*\*(.+?)\*\*/s', '<strong>$1</strong>', $safe) ?? $safe;
+        $safe = preg_replace('/__(.+?)__/s', '<u>$1</u>', $safe) ?? $safe;
+        $safe = preg_replace('/~~(.+?)~~/s', '<del>$1</del>', $safe) ?? $safe;
+        $safe = preg_replace('/(?<!\*)\*(?!\s)(.+?)(?<!\s)\*(?!\*)/s', '<em>$1</em>', $safe) ?? $safe;
+
+        return nl2br($safe, false);
+    }
+}
+
 if (! function_exists('setting')) {
     /**
      * Ambil nilai pengaturan situs. Nilai kosong dari admin tetap dihormati.

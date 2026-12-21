@@ -5,7 +5,7 @@
                 <p class="eyebrow reveal">{{ setting_t('process_badge', '') }}</p>
                 <h2 class="section-title reveal" id="process-title" style="--delay: 1">{{ setting_t('process_title', '') }}</h2>
             </div>
-            <p class="section-desc reveal" style="--delay: 2">{{ setting_t('process_description', '') }}</p>
+            <p class="section-desc reveal" style="--delay: 2">{!! rich_text(setting_t('process_description', '')) !!}</p>
         </div>
 
         @if($steps->isNotEmpty())
@@ -16,7 +16,7 @@
                         <span class="process-num" aria-hidden="true">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
                         <h3>{{ $step->tr('title') }}</h3>
                         @if($step->tr('description'))
-                            <p>{{ $step->tr('description') }}</p>
+                            <p>{!! rich_text($step->tr('description')) !!}</p>
                         @endif
                     </li>
                 @endforeach

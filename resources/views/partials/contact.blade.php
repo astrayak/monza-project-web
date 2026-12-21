@@ -16,7 +16,7 @@
                 <p class="eyebrow reveal">{{ setting_t('contact_badge', '') }}</p>
                 <h2 class="section-title reveal" id="contact-title" style="--delay: 1">{{ setting_t('contact_title', '') }}</h2>
             </div>
-            <p class="section-desc reveal" style="--delay: 2">{{ setting_t('contact_description', '') }}</p>
+            <p class="section-desc reveal" style="--delay: 2">{!! rich_text(setting_t('contact_description', '')) !!}</p>
         </div>
 
         <div class="contact-grid">

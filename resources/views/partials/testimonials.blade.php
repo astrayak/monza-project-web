@@ -5,7 +5,7 @@
                 <p class="eyebrow reveal">{{ setting_t('testimonials_badge', '') }}</p>
                 <h2 class="section-title reveal" id="testimonials-title" style="--delay: 1">{{ setting_t('testimonials_title', '') }}</h2>
             </div>
-            <p class="section-desc reveal" style="--delay: 2">{{ setting_t('testimonials_description', '') }}</p>
+            <p class="section-desc reveal" style="--delay: 2">{!! rich_text(setting_t('testimonials_description', '')) !!}</p>
         </div>
 
         @if($testimonials->isNotEmpty())
@@ -22,7 +22,7 @@
                                     <span class="{{ $star <= $rating ? 'is-on' : 'is-off' }}">{!! icon_svg('star') !!}</span>
                                 @endfor
                             </div>
-                            <blockquote>“{{ $testimonial->tr('quote') }}”</blockquote>
+                            <blockquote>“{!! rich_text($testimonial->tr('quote')) !!}”</blockquote>
                             <footer>
                                 @if($avatar !== '')
                                     <img src="{{ media_url($avatar) }}" alt="{{ __('Foto :name', ['name' => $testimonial->name]) }}" class="testimonial-avatar testimonial-avatar--photo" loading="lazy" width="46" height="46">

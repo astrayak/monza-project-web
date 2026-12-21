@@ -3,7 +3,7 @@
         return [
             'title' => (string) $project->tr('title'),
             'category' => (string) $project->tr('category'),
-            'description' => (string) $project->tr('description'),
+            'description' => rich_text((string) $project->tr('description')),
             'client' => (string) $project->client,
             'year' => (string) $project->year,
         ];
@@ -18,7 +18,7 @@
                 <p class="eyebrow reveal">{{ setting_t('projects_badge', '') }}</p>
                 <h2 class="section-title reveal" id="projects-title" style="--delay: 1">{{ setting_t('projects_title', '') }}</h2>
             </div>
-            <p class="section-desc reveal" style="--delay: 2">{{ setting_t('projects_description', '') }}</p>
+            <p class="section-desc reveal" style="--delay: 2">{!! rich_text(setting_t('projects_description', '')) !!}</p>
         </div>
 
         @if($projects->isNotEmpty())

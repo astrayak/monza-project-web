@@ -26,7 +26,7 @@
             </h1>
 
             <p class="hero-desc reveal" style="--delay: 2">
-                {{ setting_t('hero_description', '') }}
+                {!! rich_text(setting_t('hero_description', '')) !!}
             </p>
 
             <div class="hero-actions reveal" style="--delay: 3">

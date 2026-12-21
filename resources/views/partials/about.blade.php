@@ -34,7 +34,7 @@
 
                 <div class="about-text reveal" style="--delay: 2">
                     @foreach($aboutParagraphs as $paragraph)
-                        <p>{{ $paragraph }}</p>
+                        <p>{!! rich_text($paragraph) !!}</p>
                     @endforeach
                 </div>
 
@@ -43,7 +43,7 @@
                         @foreach($aboutPoints as $point)
                             <li>
                                 <span class="point-check" aria-hidden="true">{!! icon_svg('check') !!}</span>
-                                <span>{{ $point }}</span>
+                                <span>{!! rich_text($point) !!}</span>
                             </li>
                         @endforeach
                     </ul>

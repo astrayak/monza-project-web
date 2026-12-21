@@ -386,38 +386,98 @@
         const objectUrl = URL.createObjectURL(file);
         let done = false;
         let abort = null;
+        let card = null;
+        let video = null;
+        let fill = null;
+        let labelEl = null;
+        let pctEl = null;
+        let statusEl = null;
+        let startBtn = null;
 
         const finish = (result) => {
             if (done) return;
             done = true;
             if (abort) abort();
-            MediaEditor.close();
+            if (video) {
+                try { video.pause(); } catch {}
+                video.removeAttribute("src");
+                try { video.load(); } catch {}
+                video.remove();
+                video = null;
+            }
+            if (card) {
+                card.remove();
+                card = null;
+            }
             URL.revokeObjectURL(objectUrl);
             resolve(result);
         };
 
-        MediaEditor.open({ title: "Mengompres video otomatis · " + file.name, onCancel: () => finish(null) });
-        const body = MediaEditor.bodyEl();
-        const foot = MediaEditor.footEl();
+        // Kartu notifikasi mengambang di pojok kanan bawah.
+        card = document.createElement("div");
+        card.className = "vcomp-float";
+        card.setAttribute("role", "status");
+        card.setAttribute("aria-live", "polite");
 
-        const video = document.createElement("video");
-        video.className = "mmed-video";
-        video.playsInline = true;
-        video.preload = "auto";
-        body.appendChild(video);
+        const head = document.createElement("div");
+        head.className = "vcomp-head";
+        const headText = document.createElement("div");
+        headText.className = "vcomp-title-wrap";
+        const titleEl = document.createElement("strong");
+        titleEl.className = "vcomp-title";
+        titleEl.textContent = "Mengompres video";
+        const nameEl = document.createElement("span");
+        nameEl.className = "vcomp-file";
+        nameEl.textContent = file.name;
+        headText.appendChild(titleEl);
+        headText.appendChild(nameEl);
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className = "vcomp-cancel";
+        cancelBtn.textContent = "Batal";
+        cancelBtn.addEventListener("click", () => finish(null));
+        head.appendChild(headText);
+        head.appendChild(cancelBtn);
+        card.appendChild(head);
 
-        const status = document.createElement("p");
-        status.className = "mmed-hint";
-        status.textContent = "Menyiapkan kompresi…";
-        body.appendChild(status);
+        const pctRow = document.createElement("div");
+        pctRow.className = "vcomp-pct-row";
+        labelEl = document.createElement("span");
+        labelEl.className = "vcomp-label";
+        labelEl.textContent = "Menyiapkan kompresi…";
+        pctEl = document.createElement("strong");
+        pctEl.className = "vcomp-pct";
+        pctEl.textContent = "0%";
+        pctRow.appendChild(labelEl);
+        pctRow.appendChild(pctEl);
+        card.appendChild(pctRow);
 
         const bar = document.createElement("div");
-        bar.className = "mmed-progress";
-        const fill = document.createElement("span");
+        bar.className = "vcomp-bar";
+        fill = document.createElement("span");
+        fill.style.width = "0%";
         bar.appendChild(fill);
-        body.appendChild(bar);
+        card.appendChild(bar);
 
-        foot.appendChild(MediaEditor.button("Batal", "abtn-ghost", () => finish(null)));
+        statusEl = document.createElement("p");
+        statusEl.className = "vcomp-status";
+        statusEl.textContent = "Video diproses tanpa mengubah resolusi.";
+        card.appendChild(statusEl);
+
+        startBtn = document.createElement("button");
+        startBtn.type = "button";
+        startBtn.className = "vcomp-start";
+        startBtn.textContent = "Mulai kompres";
+        startBtn.hidden = true;
+        card.appendChild(startBtn);
+
+        document.body.appendChild(card);
+
+        video = document.createElement("video");
+        video.className = "vcomp-src";
+        video.playsInline = true;
+        video.preload = "auto";
+        document.body.appendChild(video);
 
         const record = async (videoBps) => {
             video.pause();
@@ -460,17 +520,19 @@
                 await video.play();
             } catch {
                 // Browser butuh klik dulu sebelum video bersuara boleh diputar.
-                status.textContent = "Klik tombol “Mulai kompres” untuk memproses video ini.";
+                statusEl.textContent = "Klik tombol “Mulai kompres” untuk memproses video ini.";
+                startBtn.hidden = false;
                 await new Promise((res) => {
-                    const startBtn = MediaEditor.button("Mulai kompres", "abtn-primary", () => {
-                        startBtn.remove();
+                    startBtn.onclick = () => {
+                        startBtn.hidden = true;
+                        startBtn.onclick = null;
                         res();
-                    });
-                    foot.appendChild(startBtn);
+                    };
                 });
                 if (done) return null;
                 video.play().catch(() => {});
             }
+            labelEl.textContent = "Sedang mengompres";
 
             await new Promise((res) => {
                 const check = () => {
@@ -478,8 +540,9 @@
                     const total = duration || (Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0);
                     const pct = total ? Math.min(99, Math.round((video.currentTime / total) * 100)) : 0;
                     fill.style.width = pct + "%";
+                    pctEl.textContent = pct + "%";
                     const remain = total ? Math.max(0, Math.ceil(total - video.currentTime)) : 0;
-                    status.textContent = "Mengompres video… " + pct + "%" + (remain ? " · sisa sekitar " + formatMediaTime(remain) : "") + ". Jangan tutup halaman ini.";
+                    statusEl.textContent = (remain ? "Sisa sekitar " + formatMediaTime(remain) + ". " : "") + "Jangan tutup halaman ini.";
                     if ((total && video.currentTime >= total - 0.05) || video.ended) { res(); return; }
                     window.requestAnimationFrame(check);
                 };
@@ -529,14 +592,21 @@
                     if (!out || done) return;
                 }
 
+                const sizeMb = (out.blob.size / (1024 * 1024)).toFixed(1);
                 fill.style.width = "100%";
+                pctEl.textContent = "100%";
+                labelEl.textContent = "Selesai";
+                statusEl.textContent = "Selesai · ukuran " + sizeMb + " MB. Video siap diunggah.";
+                startBtn.hidden = true;
                 const base = file.name.replace(/\.[^.]+$/, "") || "video";
                 const result = new File([out.blob], base + "-kompres." + out.ext, { type: out.mime.split(";")[0] });
                 if (result.size > MAX_VIDEO_UPLOAD_BYTES) {
                     finish({ failed: true, tooBig: true });
                     return;
                 }
-                finish({ file: result });
+                // Biarkan kartu menampilkan 100% sebentar sebelum ditutup.
+                await new Promise((res) => window.setTimeout(res, 900));
+                if (!done) finish({ file: result });
             } catch {
                 if (!done) finish({ failed: true });
             }
@@ -1361,6 +1431,88 @@
             base.addEventListener("input", schedule);
             base.addEventListener("change", schedule);
         });
+    })();
+
+    /* ---------------------------------------------------------------------
+       Toolbar format teks (tebal, miring, garis bawah, coret) + kunci kolom otomatis
+       --------------------------------------------------------------------- */
+    (function () {
+        const wrapSelection = (ta, marker) => {
+            const value = ta.value;
+            const start = ta.selectionStart ?? value.length;
+            const end = ta.selectionEnd ?? value.length;
+            const selected = value.slice(start, end);
+            const m = marker.length;
+            const before = value.slice(Math.max(0, start - m), start);
+            const after = value.slice(end, end + m);
+
+            if (before === marker && after === marker) {
+                ta.value = value.slice(0, start - m) + selected + value.slice(end + m);
+                try { ta.setSelectionRange(start - m, end - m); } catch {}
+            } else {
+                ta.value = value.slice(0, start) + marker + selected + marker + value.slice(end);
+                try {
+                    if (selected) ta.setSelectionRange(start + m, end + m);
+                    else ta.setSelectionRange(start + m, start + m);
+                } catch {}
+            }
+            ta.focus();
+            ta.dispatchEvent(new Event("input", { bubbles: true }));
+        };
+
+        const clearFormat = (ta) => {
+            ta.value = ta.value.replace(/\*\*|__|~~|\*/g, "");
+            ta.focus();
+            ta.dispatchEvent(new Event("input", { bubbles: true }));
+        };
+
+        const toolbarButtons = [
+            { label: "B", style: "font-weight:800", title: "Tebal", action: (ta) => wrapSelection(ta, "**") },
+            { label: "I", style: "font-style:italic", title: "Miring", action: (ta) => wrapSelection(ta, "*") },
+            { label: "U", style: "text-decoration:underline", title: "Garis bawah", action: (ta) => wrapSelection(ta, "__") },
+            { label: "S", style: "text-decoration:line-through", title: "Coret", action: (ta) => wrapSelection(ta, "~~") },
+            { label: "Hapus format", style: "", title: "Hapus semua format", action: (ta) => clearFormat(ta) },
+        ];
+
+        document.querySelectorAll("textarea").forEach((ta) => {
+            if (ta.readOnly || ta.hasAttribute("data-no-rich")) return;
+            if ((ta.getAttribute("name") || "").includes("_en")) return;
+            if (ta.closest(".rich-field")) return;
+
+            const wrapper = document.createElement("div");
+            wrapper.className = "rich-field";
+            const toolbar = document.createElement("div");
+            toolbar.className = "rich-toolbar";
+            toolbar.setAttribute("role", "toolbar");
+            toolbar.setAttribute("aria-label", "Format teks");
+
+            toolbarButtons.forEach(({ label, style, title, action }) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "rich-btn";
+                btn.textContent = label;
+                btn.title = title;
+                btn.setAttribute("aria-label", title);
+                if (style) btn.setAttribute("style", style);
+                btn.addEventListener("mousedown", (event) => event.preventDefault());
+                btn.addEventListener("click", () => action(ta));
+                toolbar.appendChild(btn);
+            });
+
+            ta.parentNode.insertBefore(wrapper, ta);
+            wrapper.appendChild(toolbar);
+            wrapper.appendChild(ta);
+        });
+
+        // Kolom yang terisi otomatis: abu tua, tidak bisa diketik atau diklik.
+        const lockField = (field) => {
+            if (!field || field.type === "hidden" || field.type === "file") return;
+            field.readOnly = true;
+            field.tabIndex = -1;
+            field.setAttribute("aria-readonly", "true");
+            field.classList.add("is-auto-fill");
+        };
+        document.querySelectorAll('input[name*="_en"], textarea[name*="_en"], input[readonly], textarea[readonly]').forEach(lockField);
     })();
 
     /* ---------------------------------------------------------------------
