@@ -211,13 +211,19 @@
                         </div>
 
                         <div class="media-upload-card">
-                            <label for="new_video_files">Video MP4 / WebM <span class="opt">otomatis dikompres ke ±35–40 MB</span></label>
+                            <label for="new_video_files">Video MP4 / WebM <span class="opt">maks 48 MB</span></label>
+                            <label for="new_video_target_mb" class="video-target-label">Ukuran video setelah kompres</label>
+                            <select id="new_video_target_mb" data-video-target>
+                                @foreach([10, 15, 20, 25, 30, 38] as $targetMb)
+                                    <option value="{{ $targetMb }}" @selected($targetMb === 38)>{{ $targetMb }} MB</option>
+                                @endforeach
+                            </select>
                             <input type="file" id="new_video_files" name="new_video_files[]" accept="video/mp4,video/webm,.mp4,.webm" multiple data-direct-upload data-kind="video" data-target="new_video_paths" data-sign-url="{{ route('admin.media.sign') }}">
                             @foreach((array) old('new_video_paths', []) as $oldVideoPath)
                                 <input type="hidden" name="new_video_paths[]" value="{{ $oldVideoPath }}">
                             @endforeach
                             <div class="ahint" data-direct-upload-list></div>
-                            <p class="ahint">Video di atas 40 MB dikompres otomatis di browser menjadi sekitar 35–40 MB tanpa mengubah resolusi. Setelah selesai, klik Simpan.</p>
+                            <p class="ahint">Video yang lebih besar dari ukuran pilihan dikompres otomatis di browser tanpa mengubah resolusi, lalu langsung diunggah. Setelah selesai, klik Simpan.</p>
                             <input type="text" id="new_video_upload_caption" name="new_video_upload_caption" value="{{ old('new_video_upload_caption') }}" maxlength="160" placeholder="Keterangan video baru (opsional)">
                             <input type="text" id="new_video_upload_caption_en" name="new_video_upload_caption_en" value="{{ old('new_video_upload_caption_en') }}" maxlength="160" placeholder="Caption (English, otomatis)">
                             @error('new_video_files.*')<p class="afield-error">{{ $message }}</p>@enderror

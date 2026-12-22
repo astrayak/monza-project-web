@@ -3443,7 +3443,8 @@ details.en-block > .ahint:last-child {
     max-width: 100%;
     font-size: 0.73rem;
 }
-.media-upload-card input[type="text"] {
+.media-upload-card input[type="text"],
+.media-upload-card select {
     width: 100%;
     padding: 7px 9px;
     border: 1px solid var(--a-line);
@@ -3452,6 +3453,12 @@ details.en-block > .ahint:last-child {
     color: var(--a-ink);
     font-family: var(--a-font-body);
     font-size: 0.78rem;
+}
+.media-upload-card .video-target-label {
+    margin-top: 2px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--a-ink-soft, var(--a-ink));
 }
 .media-link-details {
     grid-column: 1 / -1;

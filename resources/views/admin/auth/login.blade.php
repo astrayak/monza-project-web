@@ -9,13 +9,13 @@
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="theme-color" content="#05052a">
     <title>Masuk Panel Admin — {{ $siteName }}</title>
-    <link rel="icon" href="{{ asset('favicon.ico') }}?v=3" sizes="any">
-    <link rel="icon" type="image/png" sizes="96x96" href="{{ asset('images/brand/favicon-96.png') }}?v=3">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/brand/apple-touch-icon.png') }}?v=3">
+    <link rel="icon" href="{{ asset('favicon.ico') }}?v=4" sizes="any">
+    <link rel="icon" type="image/png" sizes="96x96" href="{{ asset('images/brand/favicon-96.png') }}?v=4">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/brand/apple-touch-icon.png') }}?v=4">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=11">
+    <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=12">
 </head>
 <body class="login-body">
     <main class="login-shell">
@@ -108,6 +108,6 @@
         </section>
     </main>
 
-    <script src="{{ asset('js/admin.js') }}?v=15" defer></script>
+    <script src="{{ asset('js/admin.js') }}?v=16" defer></script>
 </body>
 </html>

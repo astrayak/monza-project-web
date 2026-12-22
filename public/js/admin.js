@@ -175,6 +175,30 @@
         return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
     };
 
+    // Cek apakah browser bisa membaca video (codec didukung) sebelum membuka editor.
+    const probeVideo = (file) => new Promise((resolve) => {
+        const url = URL.createObjectURL(file);
+        const probe = document.createElement("video");
+        probe.preload = "metadata";
+        probe.muted = true;
+        let settled = false;
+        const done = (result) => {
+            if (settled) return;
+            settled = true;
+            probe.removeAttribute("src");
+            try { probe.load(); } catch {}
+            URL.revokeObjectURL(url);
+            resolve(result);
+        };
+        probe.addEventListener("loadedmetadata", () => {
+            const duration = Number.isFinite(probe.duration) && probe.duration > 0 ? probe.duration : 0;
+            done({ readable: true, duration });
+        }, { once: true });
+        probe.addEventListener("error", () => done({ readable: false, duration: 0 }), { once: true });
+        window.setTimeout(() => done({ readable: false, duration: 0 }), 8000);
+        probe.src = url;
+    });
+
     const ASPECTS = { "16:9": 16 / 9, "9:16": 9 / 16, "4:3": 4 / 3, "3:4": 3 / 4, "1:1": 1, "3:2": 3 / 2, "2:3": 2 / 3 };
     const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
     // Di bawah limit 50 MB Supabase Storage agar unggahan tidak ditolak.
@@ -585,8 +609,9 @@
                 let out = await record(videoBps);
                 if (!out || done) return;
 
-                // Kalau hasil masih sedikit di atas 40 MB, ulangi sekali dengan bitrate lebih rendah.
-                if (out.blob.size > 41 * 1024 * 1024) {
+                // Kalau hasil masih di atas target, ulangi sekali dengan bitrate lebih rendah.
+                const targetLimit = Math.min(MAX_VIDEO_UPLOAD_BYTES, Math.round(targetBytes * 1.08));
+                if (out.blob.size > targetLimit) {
                     const ratio = targetBytes / out.blob.size;
                     out = await record(Math.max(60000, Math.floor(videoBps * ratio * 0.95)));
                     if (!out || done) return;
@@ -615,7 +640,7 @@
         video.src = objectUrl;
     });
 
-    const trimVideoDialog = (file) => new Promise((resolve) => {
+    const trimVideoDialog = (file, targetBytes = AUTO_COMPRESS_TARGET_BYTES) => new Promise((resolve) => {
         const objectUrl = URL.createObjectURL(file);
         let done = false;
         let start = 0;
@@ -650,7 +675,7 @@
 
         const status = document.createElement("p");
         status.className = "mmed-hint";
-        status.textContent = "Pilih bagian video yang dipakai. Potongan diproses di browser (maks 48 MB), lalu langsung diunggah.";
+        status.textContent = "Pilih bagian video yang dipakai. Target ukuran ±" + Math.round(targetBytes / (1024 * 1024)) + " MB (maks 48 MB), diproses di browser lalu langsung diunggah.";
         body.appendChild(status);
 
         const startInput = $("[data-trim-start]", rows);
@@ -674,7 +699,7 @@
             syncLabels();
         });
         video.addEventListener("error", () => {
-            status.textContent = "Video tidak bisa dibaca di browser ini. Kamu tetap bisa memakai video asli.";
+            status.textContent = "Video tidak bisa dibaca di browser ini (format/codec tidak didukung). Kamu tetap bisa memakai video asli atau mengubahnya ke MP4 H.264.";
         });
 
         startInput.addEventListener("input", () => {
@@ -727,7 +752,7 @@
                 const [mime, ext] = picked;
                 // Pilih bitrate agar hasil potongan muat di bawah 40 MB.
                 const durationSec = Math.max(1, end - start);
-                const totalBps = Math.floor((AUTO_COMPRESS_TARGET_BYTES * 8) / durationSec);
+                const totalBps = Math.floor((targetBytes * 8) / durationSec);
                 const audioBps = hasAudio ? 96000 : 0;
                 const videoBps = Math.max(400000, Math.min(6000000, totalBps - audioBps));
                 const recOptions = { mimeType: mime, videoBitsPerSecond: videoBps };
@@ -930,6 +955,13 @@
         const allowed = kind === "video" ? ["mp4", "webm"] : ["mp3", "m4a", "wav"];
         const maxItems = 6;
         if (!form || !target || !signUrl) return;
+        // Pilihan target ukuran video (MB) di form, bawaan 38 MB.
+        const targetField = form.querySelector("[data-video-target]");
+        const readTargetBytes = () => {
+            if (kind !== "video" || !targetField) return AUTO_COMPRESS_TARGET_BYTES;
+            const mb = Math.min(40, Math.max(5, Number(targetField.value) || 38));
+            return Math.round(mb * 1024 * 1024);
+        };
 
         let busy = false;
 
@@ -1026,9 +1058,20 @@
                 for (const original of files) {
                     let file = original;
                     if (kind === "video") {
-                        if (original.size > AUTO_COMPRESS_THRESHOLD_BYTES) {
-                            if (status) status.textContent = "Mengompres " + original.name + " otomatis…";
-                            const compressed = await compressVideo(original);
+                        const targetBytes = readTargetBytes();
+                        const targetMb = Math.round(targetBytes / (1024 * 1024));
+                        const probe = await probeVideo(original);
+                        if (!probe.readable) {
+                            // Browser tidak bisa memutar video (codec tidak didukung): jangan buka editor.
+                            if (original.size <= maxBytes) {
+                                file = original;
+                                if (status) status.textContent = original.name + ": browser tidak bisa memutar video ini (format tidak didukung). Video asli langsung dipakai.";
+                            } else {
+                                throw new Error("Browser tidak bisa membaca video ini dan ukurannya lebih dari 48 MB. Ubah dulu ke MP4 (H.264) atau perkecil ukurannya, lalu unggah lagi.");
+                            }
+                        } else if (original.size > targetBytes) {
+                            if (status) status.textContent = "Mengompres " + original.name + " ke target ±" + targetMb + " MB…";
+                            const compressed = await compressVideo(original, targetBytes);
                             if (!compressed) {
                                 added.forEach((el) => el.remove());
                                 input.value = "";
@@ -1037,7 +1080,7 @@
                             }
                             if (compressed.failed) {
                                 if (status) status.textContent = "Kompresi otomatis tidak tersedia. Buka editor potong video…";
-                                const trimmed = await trimVideoDialog(original);
+                                const trimmed = await trimVideoDialog(original, targetBytes);
                                 if (!trimmed) {
                                     added.forEach((el) => el.remove());
                                     input.value = "";
@@ -1050,7 +1093,7 @@
                             }
                         } else {
                             if (status) status.textContent = "Menyiapkan editor video…";
-                            const trimmed = await trimVideoDialog(original);
+                            const trimmed = await trimVideoDialog(original, targetBytes);
                             if (!trimmed) {
                                 added.forEach((el) => el.remove());
                                 input.value = "";
@@ -1060,7 +1103,7 @@
                             file = trimmed;
                         }
                         if (file.size > maxBytes) {
-                            throw new Error("Ukuran video masih melebihi 48 MB. Perpendek durasi di editor lalu coba lagi.");
+                            throw new Error("Ukuran video masih melebihi 48 MB. Perkecil target atau perpendek durasi di editor lalu coba lagi.");
                         }
                     }
                     finalFiles.push(file);
