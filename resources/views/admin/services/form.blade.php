@@ -193,8 +193,19 @@
                                             <input type="checkbox" name="media_remove[]" value="{{ $mediaItem->id }}">
                                             <span>Hapus contoh ini saat menyimpan</span>
                                         </label>
+                                        @php
+                                            $replaceKind = in_array($mediaItem->type, ['video', 'audio'], true) ? $mediaItem->type : 'image';
+                                            $replaceAccept = $replaceKind === 'video'
+                                                ? 'video/mp4,video/webm,.mp4,.webm'
+                                                : ($replaceKind === 'audio' ? 'audio/mpeg,audio/mp4,audio/wav,.mp3,.m4a,.wav' : 'image/jpeg,image/png,image/webp');
+                                            $replaceLabel = $replaceKind === 'video' ? 'Potong & rasio video' : ($replaceKind === 'audio' ? 'Ganti audio' : 'Edit gambar');
+                                        @endphp
                                         <div class="media-item-actions">
                                             <button type="button" class="abtn abtn-ghost abtn-sm" data-media-edit>Edit keterangan</button>
+                                            <label class="abtn abtn-ghost abtn-sm media-edit-file-btn">
+                                                {{ $replaceLabel }}
+                                                <input type="file" class="media-replace-input" accept="{{ $replaceAccept }}" data-media-replace data-media-id="{{ $mediaItem->id }}" data-kind="{{ $replaceKind }}" data-sign-url="{{ route('admin.media.sign') }}">
+                                            </label>
                                             <button type="button" class="abtn abtn-ghost abtn-sm media-delete-btn" data-media-delete data-media-url="{{ route('admin.services.media.destroy', ['service' => $service, 'media' => $mediaItem]) }}">Hapus contoh</button>
                                         </div>
                                     </div>
@@ -227,7 +238,7 @@
                                 <input type="hidden" name="new_video_paths[]" value="{{ $oldVideoPath }}">
                             @endforeach
                             <div class="ahint" data-direct-upload-list></div>
-                            <p class="ahint">Video yang lebih besar dari ukuran pilihan dikompres otomatis di browser tanpa mengubah resolusi, lalu langsung diunggah. Setelah selesai, klik Simpan.</p>
+                            <p class="ahint">Saat video dipilih, editor “Potong & atur rasio” langsung terbuka. Atur durasi dan rasio, lalu klik “Potong & unggah”. Video langsung diunggah; setelah selesai klik Simpan.</p>
                             <input type="text" id="new_video_upload_caption" name="new_video_upload_caption" value="{{ old('new_video_upload_caption') }}" maxlength="160" placeholder="Keterangan video baru (opsional)">
                             <input type="text" id="new_video_upload_caption_en" name="new_video_upload_caption_en" value="{{ old('new_video_upload_caption_en') }}" maxlength="160" placeholder="Caption (English, otomatis)">
                             @error('new_video_files.*')<p class="afield-error">{{ $message }}</p>@enderror

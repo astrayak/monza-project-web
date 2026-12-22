@@ -29,10 +29,11 @@ class SecurityHeaders
         $csp = [
             "default-src 'self'",
             "script-src 'self' 'unsafe-inline'",
+            "worker-src 'self' blob:",
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
             "font-src 'self' https://fonts.gstatic.com data:",
             "img-src 'self' data: blob: https:",
-            "media-src 'self' https:",
+            "media-src 'self' blob: https:",
             "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com",
             "connect-src 'self' https://*.supabase.co",
             "object-src 'none'",

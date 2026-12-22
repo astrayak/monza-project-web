@@ -161,6 +161,10 @@ class ServiceController extends Controller
             'media_caption_en' => ['nullable', 'array'],
             'media_caption_en.*' => ['nullable', 'string', 'max:160'],
             'media_remove' => ['nullable', 'array'],
+            'media_replace' => ['nullable', 'array'],
+            'media_replace.*' => ['nullable', 'file', 'mimetypes:image/jpeg,image/png,image/webp,video/mp4,video/webm,video/webm,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav', 'max:49152'],
+            'media_replace_paths' => ['nullable', 'array'],
+            'media_replace_paths.*' => ['nullable', 'string', 'max:500', 'regex:#^private/services/[A-Za-z0-9._-]+\\.(mp4|webm|mp3|m4a|wav)$#'],
         ], [
             'new_video_url.*.regex' => 'Tautan video harus diawali http:// atau https://.',
             'new_video_files.*.mimetypes' => 'File video harus MP4 atau WebM.',
@@ -246,6 +250,28 @@ class ServiceController extends Controller
 
             $item->caption = trim((string) ($captions[$item->id] ?? $item->caption));
             $item->caption_en = trim((string) ($captionsEn[$item->id] ?? $item->caption_en));
+
+            // Ganti file contoh: unggahan form biasa atau hasil unggah langsung (Supabase).
+            $replaceFile = $request->file('media_replace.'.$item->id);
+            $replacePath = trim((string) $request->input('media_replace_paths.'.$item->id, ''));
+
+            if ($replaceFile && $replaceFile->isValid()) {
+                $mime = (string) $replaceFile->getMimeType();
+                $type = str_starts_with($mime, 'video/') ? 'video' : (str_starts_with($mime, 'audio/') ? 'audio' : 'image');
+                ImageUploader::delete($item->path);
+                $item->path = $type === 'video'
+                    ? ImageUploader::storeVideo($replaceFile, 'services')
+                    : ($type === 'audio' ? ImageUploader::storeAudio($replaceFile, 'services') : ImageUploader::store($replaceFile, 'services'));
+                $item->type = $type;
+                $item->url = null;
+            } elseif ($replacePath !== '' && preg_match('#^private/services/[A-Za-z0-9._-]+\\.(mp4|webm|mp3|m4a|wav)$#', $replacePath)) {
+                $ext = strtolower((string) pathinfo($replacePath, PATHINFO_EXTENSION));
+                ImageUploader::delete($item->path);
+                $item->path = $replacePath;
+                $item->type = in_array($ext, ['mp4', 'webm'], true) ? 'video' : 'audio';
+                $item->url = null;
+            }
+
             $item->save();
         }
 

@@ -779,10 +779,7 @@
         video.className = "mmed-source";
         video.playsInline = true;
         video.preload = "auto";
-        video.style.position = "fixed";
-        video.style.left = "-9999px";
-        video.style.top = "0";
-        video.style.width = "320px";
+        video.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1;";
         document.body.appendChild(video);
         video.src = objectUrl;
 
@@ -1134,14 +1131,50 @@
             }
         };
 
+        const compressOnlyNow = async () => {
+            if (!duration || !Number.isFinite(duration)) {
+                window.alert("Durasi video tidak terbaca. Pakai video asli.");
+                return;
+            }
+            const buttons = $$("button", foot);
+            buttons.forEach((b) => (b.disabled = true));
+            status.textContent = "Mengompres video…";
+            try {
+                const fastBlob = await fastTranscode({
+                    file,
+                    durationSec: Math.max(0.1, duration),
+                    targetBytes,
+                    onProgress: (p) => {
+                        status.textContent = "Memproses video… " + Math.round(p * 100) + "%";
+                    },
+                });
+                if (done) return;
+                if (fastBlob && fastBlob.size && fastBlob.size <= MAX_VIDEO_UPLOAD_BYTES) {
+                    const base = file.name.replace(/\.[^.]+$/, "") || "video";
+                    finish(new File([fastBlob], base + "-kompres.webm", { type: "video/webm" }));
+                    return;
+                }
+            } catch {
+                // Lanjut ke cara lama di bawah.
+            }
+            if (done) return;
+            const fallback = await compressVideo(file, targetBytes);
+            if (done) return;
+            if (fallback && fallback.file) {
+                finish(fallback.file);
+                return;
+            }
+            buttons.forEach((b) => (b.disabled = false));
+            status.textContent = "";
+            window.alert("Kompresi video gagal di browser ini. Perpendek durasi di editor lalu coba lagi.");
+        };
+
         foot.appendChild(MediaEditor.button("Batal", "abtn-ghost", () => finish(null)));
         if (file.size <= MAX_VIDEO_UPLOAD_BYTES) {
             foot.appendChild(MediaEditor.button("Pakai video asli", "abtn-ghost", () => finish(file)));
         } else {
-            const tooBig = MediaEditor.button("Video asli > 48 MB", "abtn-ghost", () => {});
-            tooBig.disabled = true;
-            foot.appendChild(tooBig);
-            status.textContent = "Video ini " + (file.size / (1024 * 1024)).toFixed(1) + " MB, lebih dari batas 48 MB. Potong dulu durasinya, lalu unggah.";
+            foot.appendChild(MediaEditor.button("Kompres saja", "abtn-ghost", compressOnlyNow));
+            status.textContent = "Video ini " + (file.size / (1024 * 1024)).toFixed(1) + " MB, lebih dari batas 48 MB. Potong durasinya atau klik “Kompres saja”, lalu unggah.";
         }
         trimBtn = MediaEditor.button("Potong & unggah", "abtn-primary", trimNow);
         foot.appendChild(trimBtn);
@@ -1450,29 +1483,8 @@
                             } else {
                                 throw new Error("Browser tidak bisa membaca video ini dan ukurannya lebih dari 48 MB. Ubah dulu ke MP4 (H.264) atau perkecil ukurannya, lalu unggah lagi.");
                             }
-                        } else if (original.size > targetBytes) {
-                            if (status) status.textContent = "Mengompres " + original.name + " ke target ±" + targetMb + " MB…";
-                            const compressed = await compressVideo(original, targetBytes);
-                            if (!compressed) {
-                                added.forEach((el) => el.remove());
-                                input.value = "";
-                                if (status) status.textContent = "";
-                                return;
-                            }
-                            if (compressed.failed) {
-                                if (status) status.textContent = "Kompresi otomatis tidak tersedia. Buka editor potong video…";
-                                const trimmed = await trimVideoDialog(original, targetBytes);
-                                if (!trimmed) {
-                                    added.forEach((el) => el.remove());
-                                    input.value = "";
-                                    if (status) status.textContent = "";
-                                    return;
-                                }
-                                file = trimmed;
-                            } else {
-                                file = compressed.file;
-                            }
                         } else {
+                            // Semua video yang bisa dibaca langsung dibuka di editor Potong & atur rasio.
                             if (status) status.textContent = "Menyiapkan editor video…";
                             const trimmed = await trimVideoDialog(original, targetBytes);
                             if (!trimmed) {
@@ -1524,6 +1536,205 @@
             } finally {
                 busy = false;
                 input.disabled = false;
+            }
+        });
+    });
+
+    /* ---------------------------------------------------------------------
+       Edit / ganti file contoh layanan yang sudah tersimpan
+       (gambar dipotong, video dipotong + diatur rasio, audio diganti)
+       --------------------------------------------------------------------- */
+    const uploadSignedFile = async (file, kind, signUrl, onProgress) => {
+        const meta = new FormData();
+        meta.append("kind", kind);
+        meta.append("filename", file.name);
+        meta.append("size", String(file.size));
+
+        const res = await fetch(signUrl, {
+            method: "POST",
+            headers: { "X-CSRF-TOKEN": csrfToken, "Accept": "application/json" },
+            body: meta,
+            credentials: "same-origin",
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || "Gagal menyiapkan unggahan.");
+        if (!data.direct) return null;
+
+        await new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open("PUT", data.uploadUrl, true);
+            xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+            xhr.timeout = 30 * 60 * 1000;
+            xhr.upload.onprogress = (event) => {
+                if (event.lengthComputable && typeof onProgress === "function") {
+                    onProgress(Math.round((event.loaded / event.total) * 100));
+                }
+            };
+            xhr.onload = () => {
+                if (xhr.status >= 200 && xhr.status < 300) resolve();
+                else reject(new Error("Gagal mengunggah file ke penyimpanan (HTTP " + xhr.status + "). Coba lagi."));
+            };
+            xhr.onerror = () => reject(new Error("Koneksi terputus saat mengunggah. Coba lagi."));
+            xhr.ontimeout = () => reject(new Error("Unggahan terlalu lama. Coba lagi."));
+            xhr.send(file);
+        });
+
+        return data.path;
+    };
+
+    $$("[data-media-replace]").forEach((input) => {
+        const item = input.closest(".media-item");
+        const kind = input.dataset.kind || "image";
+        const id = input.dataset.mediaId || "";
+        const signUrl = input.dataset.signUrl || "";
+        const form = input.closest("form");
+        const thumb = item ? $(".media-item-thumb", item) : null;
+        const fields = item ? $(".media-item-fields", item) : null;
+        if (!item || !fields || !form || !id) return;
+
+        const note = document.createElement("p");
+        note.className = "ahint";
+        note.setAttribute("data-media-replace-note", "");
+        fields.insertBefore(note, fields.firstChild);
+        const setNote = (text) => { note.textContent = text; };
+
+        const fileHolder = () => {
+            let holder = $('input[type="file"][name="media_replace[' + id + ']"]', item);
+            if (!holder) {
+                holder = document.createElement("input");
+                holder.type = "file";
+                holder.name = "media_replace[" + id + "]";
+                holder.hidden = true;
+                fields.appendChild(holder);
+            }
+            return holder;
+        };
+
+        const pathHolder = () => {
+            let holder = $('input[type="hidden"][name="media_replace_paths[' + id + ']"]', item);
+            if (!holder) {
+                holder = document.createElement("input");
+                holder.type = "hidden";
+                holder.name = "media_replace_paths[" + id + "]";
+                fields.appendChild(holder);
+            }
+            return holder;
+        };
+
+        input.addEventListener("change", async () => {
+            const original = input.files && input.files[0];
+            input.value = "";
+            if (!original) return;
+
+            try {
+                let file = original;
+                if (kind === "image") {
+                    if (!["image/jpeg", "image/png", "image/webp"].includes(original.type)) {
+                        window.alert("File harus berupa gambar JPG, PNG, atau WebP.");
+                        return;
+                    }
+                    if (original.size > MAX_IMAGE_BYTES) {
+                        window.alert("Ukuran gambar melebihi 6 MB.");
+                        return;
+                    }
+                    setNote("Potong gambar dulu…");
+                    const cropped = await cropImage(original, "16:9");
+                    if (!cropped) {
+                        setNote("");
+                        return;
+                    }
+                    const transfer = new DataTransfer();
+                    transfer.items.add(cropped);
+                    fileHolder().files = transfer.files;
+                    if (thumb) {
+                        thumb.innerHTML = "";
+                        const img = document.createElement("img");
+                        img.src = URL.createObjectURL(cropped);
+                        img.alt = "";
+                        thumb.appendChild(img);
+                    }
+                    setNote("Gambar baru siap diganti. Klik Simpan Perubahan.");
+                    return;
+                }
+
+                if (kind === "video") {
+                    const ext = (original.name.split(".").pop() || "").toLowerCase();
+                    if (!["mp4", "webm"].includes(ext)) {
+                        window.alert("File video harus MP4 atau WebM.");
+                        return;
+                    }
+                    setNote("Menyiapkan editor video…");
+                    const probe = await probeVideo(original);
+                    if (!probe.readable) {
+                        window.alert("Browser tidak bisa membaca video ini (format tidak didukung). Ubah dulu ke MP4 (H.264).");
+                        setNote("");
+                        return;
+                    }
+                    const targetField = form.querySelector("[data-video-target]");
+                    const targetMb = targetField ? Math.min(40, Math.max(5, Number(targetField.value) || 38)) : 38;
+                    const trimmed = await trimVideoDialog(original, Math.round(targetMb * 1024 * 1024));
+                    if (!trimmed) {
+                        setNote("");
+                        return;
+                    }
+                    file = trimmed;
+                }
+
+                if (kind === "audio") {
+                    const ext = (original.name.split(".").pop() || "").toLowerCase();
+                    if (!["mp3", "m4a", "wav"].includes(ext)) {
+                        window.alert("File audio harus MP3, M4A, atau WAV.");
+                        return;
+                    }
+                    if (original.size > MAX_AUDIO_UPLOAD_BYTES) {
+                        window.alert("Ukuran audio melebihi 30 MB.");
+                        return;
+                    }
+                }
+
+                if (file.size > MAX_VIDEO_UPLOAD_BYTES) {
+                    window.alert("Ukuran file masih melebihi 48 MB. Perkecil atau perpendek dulu.");
+                    setNote("");
+                    return;
+                }
+
+                if (kind !== "image" && signUrl) {
+                    setNote("Mengunggah " + file.name + "… 0%");
+                    let path = null;
+                    try {
+                        path = await uploadSignedFile(file, kind, signUrl, (pct) => {
+                            setNote("Mengunggah " + file.name + "… " + pct + "%");
+                        });
+                    } catch (err) {
+                        setNote("");
+                        window.alert(err && err.message ? err.message : "Unggahan gagal. Coba lagi.");
+                        return;
+                    }
+                    if (path) {
+                        pathHolder().value = path;
+                        const oldFile = $('input[type="file"][name="media_replace[' + id + ']"]', item);
+                        if (oldFile) oldFile.value = "";
+                        setNote((kind === "video" ? "Video" : "Audio") + " baru siap diganti. Klik Simpan Perubahan.");
+                        if (thumb && kind === "video") {
+                            thumb.innerHTML = "";
+                            const playIcon = document.createElement("span");
+                            playIcon.textContent = "▶";
+                            thumb.appendChild(playIcon);
+                        }
+                        return;
+                    }
+                }
+
+                // Cadangan: kirim lewat form biasa (gambar, atau bila Supabase belum diatur).
+                const transfer = new DataTransfer();
+                transfer.items.add(file);
+                fileHolder().files = transfer.files;
+                const oldPath = $('input[type="hidden"][name="media_replace_paths[' + id + ']"]', item);
+                if (oldPath) oldPath.value = "";
+                setNote("File baru siap diganti. Klik Simpan Perubahan.");
+            } catch (err) {
+                setNote("");
+                window.alert(err && err.message ? err.message : "Gagal menyiapkan file. Coba lagi.");
             }
         });
     });
