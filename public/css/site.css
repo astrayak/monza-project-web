@@ -1409,17 +1409,23 @@ body.nav-open .nav-toggle-lines i:last-child {
 .service-media {
     position: relative;
     z-index: 1;
-    margin: -4px -4px 22px;
-    aspect-ratio: 16 / 9;
+    display: grid;
+    place-items: center;
+    width: fit-content;
+    max-width: calc(100% + 8px);
+    margin: -4px auto 22px -4px;
     border-radius: 16px;
     overflow: hidden;
     background: var(--surface);
 }
 
 .service-media img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 360px;
+    object-fit: contain;
 }
 
 .service-card h3 {
@@ -1891,7 +1897,7 @@ body.nav-open .nav-toggle-lines i:last-child {
     width: 100%;
     height: 100%;
     max-height: 630px;
-    object-fit: cover;
+    object-fit: contain;
     border-radius: 28px 0 0 28px;
 }
 
@@ -3729,27 +3735,45 @@ body.is-loading {
     position: relative;
     display: grid;
     place-items: center;
-    aspect-ratio: 16 / 10;
+    width: fit-content;
+    max-width: 100%;
     min-height: 240px;
+    margin-inline: auto;
     border-radius: 20px;
     overflow: hidden;
     background: #03031b;
 }
+/* Foto dan video mempertahankan rasio aslinya (1:1, 9:16, 16:9, dst).
+   Kotak panggung yang menyesuaikan ukuran media, bukan sebaliknya. */
 .demo-stage img,
-.demo-stage video,
-.demo-stage iframe {
-    width: 100%;
-    height: 100%;
-    border: 0;
-    object-fit: cover;
+.demo-stage video {
     display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: min(70svh, 640px);
+    border: 0;
+    object-fit: contain;
+}
+.demo-stage iframe {
+    display: block;
+    width: min(560px, 80vw);
+    max-width: 100%;
+    aspect-ratio: 16 / 9;
+    height: auto;
+    border: 0;
+}
+/* Panggung melebar penuh untuk audio, tautan, dan pesan kosong. */
+.demo-stage:has(.demo-link-card),
+.demo-stage:has(.demo-empty) {
+    width: 100%;
 }
 .demo-stage video {
     background: #000;
 }
 .demo-stage audio {
-    width: 88%;
-    max-width: 440px;
+    width: min(440px, 80vw);
+    max-width: 100%;
 }
 .demo-empty {
     padding: 28px;
