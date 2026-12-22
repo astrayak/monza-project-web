@@ -817,7 +817,16 @@
                     video.controls = true;
                     video.playsInline = true;
                     video.autoplay = true;
-                    video.preload = "metadata";
+                    video.muted = true;
+                    video.preload = "auto";
+                    video.addEventListener("error", () => {
+                        if (video.parentNode !== stage) return;
+                        stage.innerHTML = "";
+                        const note = document.createElement("p");
+                        note.className = "demo-empty";
+                        note.textContent = "Video contoh belum bisa diputar di perangkat ini.";
+                        stage.appendChild(note);
+                    }, { once: true });
                     stage.appendChild(video);
                 } else {
                     const link = document.createElement("a");

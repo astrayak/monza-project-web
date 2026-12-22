@@ -19,7 +19,7 @@ use Throwable;
 class AppServiceProvider extends ServiceProvider
 {
     /** Kunci cache beranda dipakai bersama oleh HomeController dan flushSiteCache. */
-    public const HOME_CACHE_KEY = 'monza.home.v3';
+    public const HOME_CACHE_KEY = 'monza.home.v4';
 
     /**
      * Register any application services.
@@ -96,6 +96,7 @@ class AppServiceProvider extends ServiceProvider
             self::HOME_CACHE_KEY,
             'monza.home',
             'monza.home.v2',
+            'monza.home.v3',
             'monza.footer_links',
             'monza.admin.nav_counts',
         ] as $key) {

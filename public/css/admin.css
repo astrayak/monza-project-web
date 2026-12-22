@@ -3609,7 +3609,10 @@ body.mmed-open {
 }
 .mmed-canvas {
     display: block;
+    width: auto;
+    height: auto;
     max-width: 100%;
+    max-height: 300px;
     border-radius: 10px;
     background: #0b0b2e;
     touch-action: none;

@@ -52,10 +52,13 @@ class MediaUploadController extends Controller
         }
 
         $name = 'services-'.date('Ymd-His').'-'.Str::lower(Str::random(8)).'.'.$extension;
-        $path = ImageUploader::PRIVATE_PREFIX.'services/'.$name;
+        // Objek di bucket disimpan tanpa awalan "private/" (sama seperti gambar),
+        // sedangkan path di database memakai awalan privat.
+        $objectKey = 'services/'.$name;
+        $path = ImageUploader::PRIVATE_PREFIX.$objectKey;
 
         try {
-            $signed = ImageUploader::createSignedUploadUrl($path);
+            $signed = ImageUploader::createSignedUploadUrl($objectKey);
         } catch (\Throwable $e) {
             report($e);
 

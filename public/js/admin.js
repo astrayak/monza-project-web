@@ -645,26 +645,96 @@
         let done = false;
         let start = 0;
         let end = 0;
+        let duration = 0;
+        let aspect = "asli";
+        let zoom = 1;
+        let offX = 0;
+        let offY = 0;
+        let recording = false;
+        let drawHandle = 0;
+        let canvas = null;
+        let ctx = null;
+        let video = null;
+        let trimBtn = null;
 
         const finish = (result) => {
             if (done) return;
             done = true;
+            recording = false;
+            window.cancelAnimationFrame(drawHandle);
+            if (video) {
+                try { video.pause(); } catch {}
+                video.removeAttribute("src");
+                try { video.load(); } catch {}
+                video.remove();
+                video = null;
+            }
             MediaEditor.close();
             URL.revokeObjectURL(objectUrl);
             resolve(result);
         };
 
-        MediaEditor.open({ title: "Potong durasi video · " + file.name, onCancel: () => finish(null) });
+        MediaEditor.open({ title: "Potong & atur rasio video · " + file.name, onCancel: () => finish(null) });
         const body = MediaEditor.bodyEl();
         const foot = MediaEditor.footEl();
 
-        const video = document.createElement("video");
-        video.className = "mmed-video";
-        video.controls = true;
+        // Video sumber diputar di luar layar; gambarnya dipindah ke kanvas untuk dipotong.
+        video = document.createElement("video");
+        video.className = "mmed-source";
         video.playsInline = true;
-        video.preload = "metadata";
+        video.preload = "auto";
+        video.style.position = "fixed";
+        video.style.left = "-9999px";
+        video.style.top = "0";
+        video.style.width = "320px";
+        document.body.appendChild(video);
         video.src = objectUrl;
-        body.appendChild(video);
+
+        const chips = document.createElement("div");
+        chips.className = "mmed-chips";
+        ["asli", ...Object.keys(ASPECTS)].forEach((key) => {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "mmed-chip" + (key === aspect ? " is-active" : "");
+            chip.textContent = key === "asli" ? "Asli" : key;
+            chip.addEventListener("click", () => {
+                aspect = key;
+                zoom = 1;
+                offX = 0;
+                offY = 0;
+                zoomInput.value = "1";
+                $$(".mmed-chip", chips).forEach((c) => c.classList.toggle("is-active", c === chip));
+                setupOutput();
+            });
+            chips.appendChild(chip);
+        });
+        body.appendChild(chips);
+
+        const stage = document.createElement("div");
+        stage.className = "mmed-stage";
+        canvas = document.createElement("canvas");
+        canvas.className = "mmed-canvas";
+        stage.appendChild(canvas);
+        ctx = canvas.getContext("2d");
+        body.appendChild(stage);
+
+        const zoomRow = document.createElement("label");
+        zoomRow.className = "mmed-zoom";
+        const zoomLabel = document.createElement("span");
+        zoomLabel.textContent = "Perbesar";
+        const zoomInput = document.createElement("input");
+        zoomInput.type = "range";
+        zoomInput.min = "1";
+        zoomInput.max = "2";
+        zoomInput.step = "0.01";
+        zoomInput.value = "1";
+        zoomInput.addEventListener("input", () => {
+            zoom = Number(zoomInput.value) || 1;
+            draw();
+        });
+        zoomRow.appendChild(zoomLabel);
+        zoomRow.appendChild(zoomInput);
+        body.appendChild(zoomRow);
 
         const rows = document.createElement("div");
         rows.className = "mmed-trim";
@@ -675,7 +745,7 @@
 
         const status = document.createElement("p");
         status.className = "mmed-hint";
-        status.textContent = "Pilih bagian video yang dipakai. Target ukuran ±" + Math.round(targetBytes / (1024 * 1024)) + " MB (maks 48 MB), diproses di browser lalu langsung diunggah.";
+        status.textContent = "Pilih rasio lalu geser gambar untuk mengatur posisi. Atur Mulai–Selesai. Target ukuran ±" + Math.round(targetBytes / (1024 * 1024)) + " MB (maks 48 MB).";
         body.appendChild(status);
 
         const startInput = $("[data-trim-start]", rows);
@@ -690,23 +760,130 @@
             endInput.value = String(end);
         };
 
-        video.addEventListener("loadedmetadata", () => {
-            const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+        const cropBox = () => {
+            const vw = video.videoWidth || 16;
+            const vh = video.videoHeight || 9;
+            const ratio = aspect === "asli" ? vw / vh : ASPECTS[aspect];
+            let sw = vw;
+            let sh = vw / ratio;
+            if (vh < sh) {
+                sh = vh;
+                sw = vh * ratio;
+            }
+            sw = sw / zoom;
+            sh = sh / zoom;
+            const maxX = (vw - sw) / 2;
+            const maxY = (vh - sh) / 2;
+            offX = Math.max(-maxX, Math.min(maxX, offX));
+            offY = Math.max(-maxY, Math.min(maxY, offY));
+            return { sx: (vw - sw) / 2 + offX, sy: (vh - sh) / 2 + offY, sw, sh };
+        };
+
+        const draw = () => {
+            if (!video || !video.videoWidth || !ctx) return;
+            const box = cropBox();
+            ctx.drawImage(video, box.sx, box.sy, box.sw, box.sh, 0, 0, canvas.width, canvas.height);
+        };
+
+        const setupOutput = () => {
+            if (!video.videoWidth || !video.videoHeight) return;
+            const box = cropBox();
+            const scale = Math.min(1, 1920 / Math.max(box.sw, box.sh));
+            const w = Math.max(2, Math.round((box.sw * scale) / 2) * 2);
+            const h = Math.max(2, Math.round((box.sh * scale) / 2) * 2);
+            if (canvas.width !== w || canvas.height !== h) {
+                canvas.width = w;
+                canvas.height = h;
+            }
+            draw();
+            status.textContent = "Ukuran hasil " + w + " × " + h + " px. Geser gambar untuk mengatur posisi.";
+        };
+
+        // Gambar ulang pratinjau setiap frame saat video diputar.
+        const loop = () => {
+            if (done) return;
+            if (!recording && video && !video.paused && end > start && video.currentTime >= end) {
+                try { video.currentTime = start; } catch {}
+            }
+            draw();
+            drawHandle = window.requestAnimationFrame(loop);
+        };
+
+        let drag = null;
+        canvas.addEventListener("pointerdown", (event) => {
+            if (done || recording) return;
+            const box = cropBox();
+            const rect = canvas.getBoundingClientRect();
+            drag = {
+                x: event.clientX,
+                y: event.clientY,
+                offX,
+                offY,
+                sx: box.sw / Math.max(1, rect.width),
+                sy: box.sh / Math.max(1, rect.height),
+            };
+            try { canvas.setPointerCapture(event.pointerId); } catch {}
+        });
+        canvas.addEventListener("pointermove", (event) => {
+            if (!drag) return;
+            offX = drag.offX - (event.clientX - drag.x) * drag.sx;
+            offY = drag.offY - (event.clientY - drag.y) * drag.sy;
+            draw();
+        });
+        ["pointerup", "pointercancel"].forEach((name) => canvas.addEventListener(name, () => { drag = null; }));
+
+        const resolveDuration = () => new Promise((res) => {
+            if (Number.isFinite(video.duration) && video.duration > 0) {
+                res(video.duration);
+                return;
+            }
+            let settled = false;
+            const finishDur = (value) => {
+                if (settled) return;
+                settled = true;
+                video.removeEventListener("durationchange", onChange);
+                res(value);
+            };
+            const onChange = () => {
+                if (Number.isFinite(video.duration) && video.duration > 0) {
+                    const d = video.duration;
+                    try { video.currentTime = 0; } catch {}
+                    finishDur(d);
+                }
+            };
+            video.addEventListener("durationchange", onChange);
+            try { video.currentTime = 1e101; } catch {}
+            window.setTimeout(() => finishDur(Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0), 3000);
+        });
+
+        video.addEventListener("loadedmetadata", async () => {
+            duration = await resolveDuration();
+            if (done) return;
             start = 0;
             end = duration || 1;
             startInput.max = String(duration || 1);
             endInput.max = String(duration || 1);
             syncLabels();
+            setupOutput();
+            // Putar pratinjau tanpa suara agar hasil potong terlihat.
+            video.muted = true;
+            try { video.currentTime = 0; } catch {}
+            video.play().catch(() => {});
+            loop();
         });
         video.addEventListener("error", () => {
-            status.textContent = "Video tidak bisa dibaca di browser ini (format/codec tidak didukung). Kamu tetap bisa memakai video asli atau mengubahnya ke MP4 H.264.";
+            status.textContent = "Video tidak bisa dibaca di browser ini (format/codec tidak didukung). Pakai video asli atau ubah ke MP4 H.264.";
+            if (trimBtn) trimBtn.disabled = true;
         });
+        video.addEventListener("seeked", draw);
 
         startInput.addEventListener("input", () => {
             start = Number(startInput.value) || 0;
             if (start > end - 0.1) start = Math.max(0, end - 0.1);
             syncLabels();
-            video.currentTime = start;
+            if (!recording) {
+                try { video.currentTime = start; } catch {}
+            }
         });
         endInput.addEventListener("input", () => {
             end = Number(endInput.value) || 0;
@@ -715,33 +892,43 @@
         });
 
         const trimNow = async () => {
-            if (!video.duration || !Number.isFinite(video.duration)) {
+            if (!duration || !Number.isFinite(duration)) {
                 window.alert("Durasi video tidak terbaca. Pakai video asli.");
                 return;
             }
-            if (!video.captureStream && !video.mozCaptureStream) {
+            if (!window.MediaRecorder || !canvas.captureStream) {
                 window.alert("Browser ini belum mendukung potong video. Pakai video asli.");
                 return;
             }
-            if (!window.MediaRecorder) {
-                window.alert("Browser ini belum mendukung potong video. Pakai video asli.");
+            if (end - start < 0.2) {
+                window.alert("Durasi potongan terlalu pendek. Geser Mulai atau Selesai.");
                 return;
             }
             const buttons = $$("button", foot);
             buttons.forEach((b) => (b.disabled = true));
             status.textContent = "Memotong video " + formatMediaTime(start) + "–" + formatMediaTime(end) + "… jangan tutup halaman ini.";
 
+            let stream = null;
+            let recorder = null;
             try {
+                recording = true;
                 video.pause();
+                video.muted = false;
                 video.currentTime = start;
                 await new Promise((res) => {
                     let settled = false;
-                    const finishSeek = () => { if (!settled) { settled = true; res(); } };
-                    video.addEventListener("seeked", finishSeek, { once: true });
-                    window.setTimeout(finishSeek, 600);
+                    const onSeeked = () => { if (!settled) { settled = true; res(); } };
+                    video.addEventListener("seeked", onSeeked, { once: true });
+                    window.setTimeout(onSeeked, 800);
                 });
-                const stream = video.captureStream ? video.captureStream() : video.mozCaptureStream();
-                const hasAudio = stream.getAudioTracks().length > 0;
+
+                // Audio diambil dari video, gambar diambil dari kanvas hasil potong.
+                let audioTracks = [];
+                try {
+                    const srcStream = video.captureStream ? video.captureStream() : video.mozCaptureStream();
+                    audioTracks = srcStream.getAudioTracks();
+                } catch {}
+                const hasAudio = audioTracks.length > 0;
                 const candidates = hasAudio
                     ? [["video/webm;codecs=vp9,opus", "webm"], ["video/webm;codecs=vp8,opus", "webm"], ["video/webm", "webm"], ["video/mp4", "mp4"]]
                     : [["video/webm;codecs=vp9", "webm"], ["video/webm;codecs=vp8", "webm"], ["video/webm", "webm"], ["video/mp4", "mp4"]];
@@ -750,21 +937,28 @@
                     : null;
                 if (!picked) throw new Error("Browser ini belum mendukung format potongan video.");
                 const [mime, ext] = picked;
-                // Pilih bitrate agar hasil potongan muat di bawah 40 MB.
                 const durationSec = Math.max(1, end - start);
                 const totalBps = Math.floor((targetBytes * 8) / durationSec);
                 const audioBps = hasAudio ? 96000 : 0;
-                const videoBps = Math.max(400000, Math.min(6000000, totalBps - audioBps));
+                const videoBps = Math.max(150000, Math.min(8000000, totalBps - audioBps));
+
+                const canvasStream = canvas.captureStream(30);
+                stream = new MediaStream([...canvasStream.getVideoTracks(), ...audioTracks]);
                 const recOptions = { mimeType: mime, videoBitsPerSecond: videoBps };
                 if (hasAudio) recOptions.audioBitsPerSecond = 96000;
-                const recorder = new MediaRecorder(stream, recOptions);
+                recorder = new MediaRecorder(stream, recOptions);
                 const chunks = [];
                 recorder.addEventListener("dataavailable", (event) => {
                     if (event.data && event.data.size) chunks.push(event.data);
                 });
                 const stopped = new Promise((res) => recorder.addEventListener("stop", res, { once: true }));
                 recorder.start(200);
-                await video.play();
+                draw();
+                try {
+                    await video.play();
+                } catch {
+                    throw new Error("Video tidak bisa diputar di browser ini. Coba lagi atau pakai video asli.");
+                }
                 await new Promise((res) => {
                     const check = () => {
                         if (video.currentTime >= end - 0.04 || video.ended) {
@@ -776,19 +970,26 @@
                     check();
                 });
                 video.pause();
-                recorder.stop();
+                if (recorder.state !== "inactive") recorder.stop();
                 await stopped;
                 stream.getTracks().forEach((track) => track.stop());
+                stream = null;
                 const blob = new Blob(chunks, { type: mime.split(";")[0] });
                 if (!blob.size) throw new Error("Hasil potongan kosong.");
                 if (blob.size > MAX_VIDEO_UPLOAD_BYTES) {
-                    throw new Error("Hasil potongan masih melebihi 48 MB. Perpendek durasi lalu coba lagi.");
+                    throw new Error("Hasil video masih melebihi 48 MB. Perpendek durasi atau perkecil target ukuran lalu coba lagi.");
                 }
                 const base = file.name.replace(/\.[^.]+$/, "") || "video";
                 finish(new File([blob], base + "-potong." + ext, { type: mime.split(";")[0] }));
             } catch (err) {
+                recording = false;
+                if (stream) stream.getTracks().forEach((track) => track.stop());
+                try { video.pause(); } catch {}
+                video.muted = true;
                 buttons.forEach((b) => (b.disabled = false));
                 status.textContent = "";
+                try { video.currentTime = start; } catch {}
+                video.play().catch(() => {});
                 window.alert("Gagal memotong video: " + (err && err.message ? err.message : "coba lagi."));
             }
         };
@@ -802,7 +1003,8 @@
             foot.appendChild(tooBig);
             status.textContent = "Video ini " + (file.size / (1024 * 1024)).toFixed(1) + " MB, lebih dari batas 48 MB. Potong dulu durasinya, lalu unggah.";
         }
-        foot.appendChild(MediaEditor.button("Potong & unggah", "abtn-primary", trimNow));
+        trimBtn = MediaEditor.button("Potong & unggah", "abtn-primary", trimNow);
+        foot.appendChild(trimBtn);
     });
 
     /* ---------------------------------------------------------------------
