@@ -154,8 +154,9 @@
         };
 
         return {
-            open({ title, onCancel }) {
+            open({ title, onCancel, floating = false }) {
                 ensure();
+                root.classList.toggle("mmed--float", !!floating);
                 titleEl.textContent = title || "";
                 bodyEl.innerHTML = "";
                 footEl.innerHTML = "";
@@ -198,6 +199,61 @@
         window.setTimeout(() => done({ readable: false, duration: 0 }), 8000);
         probe.src = url;
     });
+
+    /* ---------------------------------------------------------------------
+       Encode cepat video dengan WebCodecs (mediabunny). Jauh lebih cepat dari
+       perekaman real-time. Mengembalikan null bila tidak didukung/gagal.
+       --------------------------------------------------------------------- */
+    let mediabunnyPromise = null;
+    const loadMediabunny = () => {
+        if (!mediabunnyPromise) {
+            const url = new URL("/js/vendor/mediabunny.min.js", window.location.origin).href;
+            mediabunnyPromise = import(url).catch(() => null);
+        }
+        return mediabunnyPromise;
+    };
+
+    const fastTranscode = async ({ file, durationSec, targetBytes, crop, trim, onProgress, onCancelReady }) => {
+        if (typeof window.VideoEncoder === "undefined" || typeof window.VideoDecoder === "undefined") return null;
+        const mb = await loadMediabunny();
+        if (!mb) return null;
+        try {
+            const { Input, Output, WebMOutputFormat, BufferTarget, Conversion, ALL_FORMATS, BlobSource } = mb;
+            const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(file) });
+            const output = new Output({ format: new WebMOutputFormat(), target: new BufferTarget() });
+            const sec = Math.max(0.1, Number(durationSec) || 1);
+            const audioBps = 96000;
+            const goal = targetBytes || AUTO_COMPRESS_TARGET_BYTES;
+            let videoBps = Math.floor(((goal * 8) / sec) - audioBps);
+            videoBps = Math.max(120000, Math.min(8000000, videoBps));
+            const options = {
+                input,
+                output,
+                video: { bitrate: videoBps },
+                audio: { bitrate: audioBps },
+                showWarnings: false,
+            };
+            if (crop) options.video.crop = crop;
+            if (trim) options.trim = trim;
+            const conversion = await Conversion.init(options);
+            if (!conversion.isValid) {
+                try { await conversion.cancel(); } catch {}
+                return null;
+            }
+            if (typeof onCancelReady === "function") {
+                onCancelReady(() => { try { conversion.cancel(); } catch {} });
+            }
+            if (typeof onProgress === "function") {
+                conversion.onProgress = (p) => onProgress(Math.max(0, Math.min(0.99, Number(p) || 0)));
+            }
+            await conversion.execute();
+            const buffer = output.target.buffer;
+            if (!buffer || !buffer.byteLength) return null;
+            return new Blob([buffer], { type: "video/webm" });
+        } catch {
+            return null;
+        }
+    };
 
     const ASPECTS = { "16:9": 16 / 9, "9:16": 9 / 16, "4:3": 4 / 3, "3:4": 3 / 4, "1:1": 1, "3:2": 3 / 2, "2:3": 2 / 3 };
     const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
@@ -417,10 +473,15 @@
         let pctEl = null;
         let statusEl = null;
         let startBtn = null;
+        let fastCancel = null;
 
         const finish = (result) => {
             if (done) return;
             done = true;
+            if (fastCancel) {
+                try { fastCancel(); } catch {}
+                fastCancel = null;
+            }
             if (abort) abort();
             if (video) {
                 try { video.pause(); } catch {}
@@ -603,18 +664,53 @@
                     finish({ failed: true });
                     return;
                 }
-                // Bitrate dihitung dari durasi agar hasil muat di target, resolusi tetap asli.
-                let videoBps = Math.floor(((targetBytes * 8) / duration) - 96000);
-                videoBps = Math.max(100000, Math.min(8000000, videoBps));
-                let out = await record(videoBps);
-                if (!out || done) return;
-
-                // Kalau hasil masih di atas target, ulangi sekali dengan bitrate lebih rendah.
                 const targetLimit = Math.min(MAX_VIDEO_UPLOAD_BYTES, Math.round(targetBytes * 1.08));
-                if (out.blob.size > targetLimit) {
-                    const ratio = targetBytes / out.blob.size;
-                    out = await record(Math.max(60000, Math.floor(videoBps * ratio * 0.95)));
+
+                // Jalur cepat (WebCodecs): tidak perlu menunggu video diputar sampai habis.
+                const fastProgress = (ratio) => {
+                    const pct = Math.max(0, Math.min(99, Math.round(ratio * 100)));
+                    fill.style.width = pct + "%";
+                    pctEl.textContent = pct + "%";
+                    labelEl.textContent = "Mengompres cepat";
+                    statusEl.textContent = "Memproses video tanpa mengubah resolusi. Jangan tutup halaman ini.";
+                };
+                let fastBlob = await fastTranscode({
+                    file,
+                    durationSec: duration,
+                    targetBytes,
+                    onProgress: fastProgress,
+                    onCancelReady: (cancel) => { fastCancel = cancel; },
+                });
+                fastCancel = null;
+                if (done) return;
+                if (fastBlob && fastBlob.size > targetLimit) {
+                    const retryTarget = Math.max(5 * 1024 * 1024, Math.floor(targetBytes * (targetBytes / fastBlob.size) * 0.92));
+                    const retried = await fastTranscode({
+                        file,
+                        durationSec: duration,
+                        targetBytes: retryTarget,
+                        onProgress: fastProgress,
+                        onCancelReady: (cancel) => { fastCancel = cancel; },
+                    });
+                    fastCancel = null;
+                    if (done) return;
+                    if (retried && retried.size && retried.size < fastBlob.size) fastBlob = retried;
+                }
+
+                let out = null;
+                if (fastBlob && fastBlob.size) {
+                    out = { blob: fastBlob, mime: "video/webm", ext: "webm" };
+                } else {
+                    // Cadangan: rekam real-time di browser.
+                    let videoBps = Math.floor(((targetBytes * 8) / duration) - 96000);
+                    videoBps = Math.max(100000, Math.min(8000000, videoBps));
+                    out = await record(videoBps);
                     if (!out || done) return;
+                    if (out.blob.size > targetLimit) {
+                        const ratio = targetBytes / out.blob.size;
+                        out = await record(Math.max(60000, Math.floor(videoBps * ratio * 0.95)));
+                        if (!out || done) return;
+                    }
                 }
 
                 const sizeMb = (out.blob.size / (1024 * 1024)).toFixed(1);
@@ -674,7 +770,7 @@
             resolve(result);
         };
 
-        MediaEditor.open({ title: "Potong & atur rasio video · " + file.name, onCancel: () => finish(null) });
+        MediaEditor.open({ title: "Potong & atur rasio video · " + file.name, onCancel: () => finish(null), floating: true });
         const body = MediaEditor.bodyEl();
         const foot = MediaEditor.footEl();
 
@@ -896,16 +992,58 @@
                 window.alert("Durasi video tidak terbaca. Pakai video asli.");
                 return;
             }
-            if (!window.MediaRecorder || !canvas.captureStream) {
-                window.alert("Browser ini belum mendukung potong video. Pakai video asli.");
-                return;
-            }
             if (end - start < 0.2) {
                 window.alert("Durasi potongan terlalu pendek. Geser Mulai atau Selesai.");
                 return;
             }
             const buttons = $$("button", foot);
             buttons.forEach((b) => (b.disabled = true));
+            status.textContent = "Memotong video " + formatMediaTime(start) + "–" + formatMediaTime(end) + "…";
+
+            // Jalur cepat (WebCodecs): potong + atur rasio tanpa menunggu real-time.
+            try {
+                const box = cropBox();
+                const vw = video.videoWidth || 0;
+                const vh = video.videoHeight || 0;
+                const needsCrop = vw > 0 && vh > 0 && (Math.round(box.sw) < vw - 1 || Math.round(box.sh) < vh - 1);
+                const fastBlob = await fastTranscode({
+                    file,
+                    durationSec: Math.max(0.1, end - start),
+                    targetBytes,
+                    crop: needsCrop ? {
+                        left: Math.max(0, Math.round(box.sx)),
+                        top: Math.max(0, Math.round(box.sy)),
+                        width: Math.max(2, Math.round(box.sw)),
+                        height: Math.max(2, Math.round(box.sh)),
+                    } : undefined,
+                    trim: { start, end },
+                    onProgress: (p) => {
+                        status.textContent = "Memproses video… " + Math.round(p * 100) + "%";
+                    },
+                });
+                if (done) return;
+                if (fastBlob && fastBlob.size) {
+                    if (fastBlob.size > MAX_VIDEO_UPLOAD_BYTES) {
+                        buttons.forEach((b) => (b.disabled = false));
+                        status.textContent = "";
+                        window.alert("Hasil video masih melebihi 48 MB. Perpendek durasi atau perkecil target ukuran lalu coba lagi.");
+                        return;
+                    }
+                    const base = file.name.replace(/\.[^.]+$/, "") || "video";
+                    finish(new File([fastBlob], base + "-potong.webm", { type: "video/webm" }));
+                    return;
+                }
+            } catch {
+                // Lanjut ke cara lama di bawah.
+            }
+            if (done) return;
+
+            if (!window.MediaRecorder || !canvas.captureStream) {
+                buttons.forEach((b) => (b.disabled = false));
+                status.textContent = "";
+                window.alert("Browser ini belum mendukung potong video. Pakai video asli.");
+                return;
+            }
             status.textContent = "Memotong video " + formatMediaTime(start) + "–" + formatMediaTime(end) + "… jangan tutup halaman ini.";
 
             let stream = null;
@@ -914,7 +1052,9 @@
                 recording = true;
                 video.pause();
                 video.muted = false;
-                video.currentTime = start;
+                try { video.currentTime = start; } catch {}
+                // Panggil play() langsung di dalam klik agar suara diizinkan browser.
+                const playPromise = video.play();
                 await new Promise((res) => {
                     let settled = false;
                     const onSeeked = () => { if (!settled) { settled = true; res(); } };
@@ -955,7 +1095,7 @@
                 recorder.start(200);
                 draw();
                 try {
-                    await video.play();
+                    await playPromise;
                 } catch {
                     throw new Error("Video tidak bisa diputar di browser ini. Coba lagi atau pakai video asli.");
                 }
@@ -1146,6 +1286,45 @@
        --------------------------------------------------------------------- */
     const csrfMeta = document.querySelector('meta[name="csrf-token"]');
     const csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
+
+    /* ---------------------------------------------------------------------
+       Edit keterangan & hapus contoh layanan yang sudah tersimpan
+       --------------------------------------------------------------------- */
+    $$("[data-media-edit]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const item = btn.closest(".media-item");
+            if (!item) return;
+            const field = Array.from(item.querySelectorAll('.media-item-fields input[type="text"]')).find((el) => !el.readOnly && !el.disabled);
+            if (!field) return;
+            item.classList.add("is-editing");
+            field.focus();
+            try { field.select(); } catch {}
+            field.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+    });
+
+    $$("[data-media-delete]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            if (!window.confirm("Hapus contoh layanan ini? Tindakan ini tidak bisa dibatalkan.")) return;
+            const form = document.createElement("form");
+            form.method = "POST";
+            form.action = btn.dataset.mediaUrl || "";
+            form.hidden = true;
+            const token = document.createElement("input");
+            token.type = "hidden";
+            token.name = "_token";
+            token.value = csrfToken;
+            const method = document.createElement("input");
+            method.type = "hidden";
+            method.name = "_method";
+            method.value = "DELETE";
+            form.appendChild(token);
+            form.appendChild(method);
+            document.body.appendChild(form);
+            btn.disabled = true;
+            form.submit();
+        });
+    });
 
     $$("[data-direct-upload]").forEach((input) => {
         const kind = input.dataset.kind || "video";

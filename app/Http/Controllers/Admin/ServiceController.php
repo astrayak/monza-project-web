@@ -81,6 +81,18 @@ class ServiceController extends Controller
         return redirect()->route('admin.services.index')->with('status', 'Layanan berhasil diperbarui.');
     }
 
+    public function destroyMedia(Service $service, ServiceMedia $media): RedirectResponse
+    {
+        abort_unless((int) $media->service_id === (int) $service->id, 404);
+
+        if (filled($media->path)) {
+            ImageUploader::delete($media->path);
+        }
+        $media->delete();
+
+        return redirect()->route('admin.services.edit', $service)->with('status', 'Contoh layanan berhasil dihapus.');
+    }
+
     public function destroy(Service $service): RedirectResponse
     {
         foreach ($service->media as $item) {

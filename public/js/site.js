@@ -817,7 +817,6 @@
                     video.controls = true;
                     video.playsInline = true;
                     video.autoplay = true;
-                    video.muted = true;
                     video.preload = "auto";
                     video.addEventListener("error", () => {
                         if (video.parentNode !== stage) return;

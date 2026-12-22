@@ -3419,9 +3419,13 @@ details.en-block > .ahint:last-child {
 /* Grid unggah contoh layanan */
 .media-upload-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 12px;
     margin-top: 12px;
+    align-items: stretch;
+}
+.media-upload-grid > * {
+    min-width: 0;
 }
 .media-upload-card {
     display: grid;
@@ -3432,6 +3436,17 @@ details.en-block > .ahint:last-child {
     border-radius: 12px;
     background: color-mix(in srgb, var(--a-navy) 2%, var(--a-paper));
     min-width: 0;
+    overflow: hidden;
+}
+.media-upload-card .ahint,
+.media-upload-card [data-direct-upload-list],
+.media-upload-card label {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+.media-upload-card input[type="file"] {
+    width: 100%;
+    max-width: 100%;
 }
 .media-upload-card label {
     margin: 0;
@@ -3498,6 +3513,66 @@ details.en-block > .ahint:last-child {
     grid-template-columns: 1fr;
     gap: 6px;
     margin-bottom: 6px;
+}
+.media-item.is-editing {
+    border-color: var(--a-navy);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--a-navy) 12%, transparent);
+}
+.media-item-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+.media-item-actions .media-delete-btn {
+    color: var(--a-danger);
+    border-color: color-mix(in srgb, var(--a-danger) 35%, var(--a-line));
+}
+.media-item-actions .media-delete-btn:hover {
+    background: var(--a-danger);
+    border-color: var(--a-danger);
+    color: #fff;
+}
+
+/* Editor video mengambang berbentuk kartu */
+.mmed--float {
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 16px;
+}
+.mmed--float .mmed-backdrop {
+    background: transparent;
+    backdrop-filter: none;
+}
+.mmed--float .mmed-box {
+    width: min(420px, calc(100vw - 24px));
+    max-height: calc(100vh - 24px);
+    border-radius: 18px;
+    box-shadow: 0 22px 60px -12px rgba(4, 5, 30, 0.5);
+    animation: mmed-in 0.22s ease;
+}
+.mmed--float .mmed-body {
+    padding: 10px 14px;
+    gap: 8px;
+}
+.mmed--float .mmed-canvas {
+    max-height: 210px;
+}
+.mmed--float .mmed-foot {
+    padding: 10px 14px;
+}
+@keyframes mmed-in {
+    from { opacity: 0; transform: translateY(14px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+}
+@media (max-width: 760px) {
+    .mmed--float {
+        padding: 10px;
+        justify-content: center;
+    }
+    .mmed--float .mmed-box {
+        width: 100%;
+    }
 }
 
 /* --------------------------------------------------------------------------

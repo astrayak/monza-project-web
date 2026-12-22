@@ -193,6 +193,10 @@
                                             <input type="checkbox" name="media_remove[]" value="{{ $mediaItem->id }}">
                                             <span>Hapus contoh ini saat menyimpan</span>
                                         </label>
+                                        <div class="media-item-actions">
+                                            <button type="button" class="abtn abtn-ghost abtn-sm" data-media-edit>Edit keterangan</button>
+                                            <button type="button" class="abtn abtn-ghost abtn-sm media-delete-btn" data-media-delete data-media-url="{{ route('admin.services.media.destroy', ['service' => $service, 'media' => $mediaItem]) }}">Hapus contoh</button>
+                                        </div>
                                     </div>
                                 </div>
                             @endforeach

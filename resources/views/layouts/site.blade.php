@@ -368,6 +368,6 @@
         {!! icon_svg('arrow-up-right') !!}
     </button>
 
-    <script src="{{ asset('js/site.js') }}?v=10" defer></script>
+    <script src="{{ asset('js/site.js') }}?v=11" defer></script>
 </body>
 </html>

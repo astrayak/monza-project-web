@@ -67,6 +67,7 @@ Route::get('locale/{locale}', function (Illuminate\Http\Request $request, string
                 Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
 
                 Route::resource('services', ServiceController::class)->except('show');
+                Route::delete('services/{service}/media/{media}', [ServiceController::class, 'destroyMedia'])->name('services.media.destroy');
                 Route::resource('projects', ProjectController::class)->except('show');
                 Route::resource('testimonials', TestimonialController::class)->except('show');
                 Route::resource('steps', StepController::class)->except('show');
